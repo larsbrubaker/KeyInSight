@@ -68,7 +68,7 @@ fn configure(generator: &mut ExerciseGenerator, seed: u64, hands: Hands, measure
     config.transition_weights.clear();
     config.allowed_steps = [0, 1, 2, 3, 4].into_iter().collect();
     config.probe_step = None;
-    config.chord_shapes = if hands == Hands::Right && seed % 2 == 0 {
+    config.chord_shapes = if hands == Hands::Right && seed.is_multiple_of(2) {
         ["chord:harm-3rd", "chord:harm-5th", "chord:triad"]
             .iter()
             .filter_map(|item| ChordShape::by_skill_item(item).map(|shape| (shape, 1.0)))

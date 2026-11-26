@@ -300,8 +300,9 @@ mod tests {
     /// screen-space widget snapshot.
     #[cfg(test)]
     fn setup_section_nodes() -> (UiFonts, Vec<agg_gui::widget::InspectorNode>) {
-        use agg_gui::geometry::{Point, Rect, Size};
-        use agg_gui::widget::{collect_inspector_nodes, InspectorNode, Widget};
+        use agg_gui::geometry::{Rect, Size};
+        use agg_gui::widget::Widget;
+        use crate::ui::sheets::layout_test_support::showing_nodes;
         use crate::ui::side_panel::{refresh_visibility_cells, test_engine, SidePanelCells};
         use std::cell::RefCell;
 
@@ -317,9 +318,7 @@ mod tests {
         column.set_bounds(Rect::new(0.0, 0.0, inner.width, size.height));
         column.layout(inner);
 
-        let mut nodes: Vec<InspectorNode> = Vec::new();
-        collect_inspector_nodes(&column, 0, Point::new(0.0, 0.0), &mut nodes);
-        (fonts, nodes)
+        (fonts, showing_nodes(&column))
     }
 
     /// The three segmented tracks, in panel order (Input, Pacing, Hands).

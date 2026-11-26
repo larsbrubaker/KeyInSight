@@ -45,6 +45,7 @@ bun run build    # production bundle into demo/dist
 
 - `.github/workflows/ci.yml` — native build + `cargo test --workspace`, plus
   a wasm-pack build, on every push/PR. Clones `larsbrubaker/agg-gui` as a
-  sibling so the `[patch.crates-io]` path dep resolves.
+  sibling so the `[patch.crates-io]` path dep resolves, and `agg-rust` and
+  `tess2-rust` beside it (agg-gui's own path dependencies).
 - `.github/workflows/deploy-demo.yml` — on push to main: wasm-pack + vite
   build, deploy `demo/dist` to GitHub Pages.

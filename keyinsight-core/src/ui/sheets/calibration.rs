@@ -561,8 +561,9 @@ mod key_routing_tests {
     use crate::engine::{InputSource, Phase};
     use crate::ui::{build_keyinsight_app, KeyInSightPlatform, UiFonts};
     use agg_gui::event::{Key, Modifiers};
-    use agg_gui::geometry::{Point, Size};
-    use agg_gui::widget::{active_modal_path, collect_inspector_nodes};
+    use crate::ui::sheets::layout_test_support::showing_nodes;
+    use agg_gui::geometry::Size;
+    use agg_gui::widget::active_modal_path;
     use agg_gui::App;
 
     struct NoopPlatform;
@@ -586,11 +587,9 @@ mod key_routing_tests {
         active_modal_path(app.root()).is_some()
     }
 
-    /// Is a button with this label laid out anywhere in the app?
+    /// Is a button with this label showing anywhere in the app?
     fn has_button(app: &App, label: &str) -> bool {
-        let mut nodes = Vec::new();
-        collect_inspector_nodes(app.root(), 0, Point::new(0.0, 0.0), &mut nodes);
-        nodes.iter().any(|node| {
+        showing_nodes(app.root()).iter().any(|node| {
             node.properties
                 .iter()
                 .any(|(key, value)| *key == "label" && value == label)

@@ -23,6 +23,19 @@ jobs:
           repository: larsbrubaker/agg-gui
           path: agg-gui
 
+      # agg-gui takes agg-rust and tess2-rust as path dependencies on the
+      # checkouts next to it (../../agg-rust, ../../tess2-rust from its crates).
+      - name: Checkout sibling agg-rust (agg-gui's path dependency)
+        uses: actions/checkout@v4
+        with:
+          repository: larsbrubaker/agg-rust
+          path: agg-rust
+
+      - name: Checkout sibling tess2-rust (agg-gui's path dependency)
+        uses: actions/checkout@v4
+        with:
+          repository: larsbrubaker/tess2-rust
+          path: tess2-rust
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -63,6 +76,19 @@ jobs:
           repository: larsbrubaker/agg-gui
           path: agg-gui
 
+      # agg-gui takes agg-rust and tess2-rust as path dependencies on the
+      # checkouts next to it (../../agg-rust, ../../tess2-rust from its crates).
+      - name: Checkout sibling agg-rust (agg-gui's path dependency)
+        uses: actions/checkout@v4
+        with:
+          repository: larsbrubaker/agg-rust
+          path: agg-rust
+
+      - name: Checkout sibling tess2-rust (agg-gui's path dependency)
+        uses: actions/checkout@v4
+        with:
+          repository: larsbrubaker/tess2-rust
+          path: tess2-rust
 
       - name: Install Rust + wasm32 target
         uses: dtolnay/rust-toolchain@stable

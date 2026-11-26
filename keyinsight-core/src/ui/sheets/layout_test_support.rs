@@ -39,8 +39,28 @@ pub(crate) fn laid_out_nodes(sheet: &mut Box<dyn Widget>) -> Vec<InspectorNode> 
     // against bounds the previous pass established.
     sheet.layout(WINDOW);
 
+    showing_nodes(sheet.as_ref())
+}
+
+/// The flat screen-space snapshot of the widgets `root` is showing.
+/// `collect_inspector_nodes` also lists hidden widgets and everything
+/// under them (the inspector can show them again), and a node's
+/// `visible` is the widget's own flag: the Start button inside a hidden
+/// `Conditional` still reads visible. These tests assert on what is on
+/// screen, so a hidden widget's whole subtree is dropped here.
+pub(crate) fn showing_nodes(root: &dyn Widget) -> Vec<InspectorNode> {
     let mut nodes = Vec::new();
-    collect_inspector_nodes(sheet.as_ref(), 0, Point::new(0.0, 0.0), &mut nodes);
+    collect_inspector_nodes(root, 0, Point::new(0.0, 0.0), &mut nodes);
+    // Depth-first order: everything deeper than a hidden node, up to the
+    // next node at its depth or above, is inside it.
+    let mut hidden_depth: Option<usize> = None;
+    nodes.retain(|node| {
+        if hidden_depth.is_some_and(|depth| node.depth > depth) {
+            return false;
+        }
+        hidden_depth = (!node.visible).then_some(node.depth);
+        node.visible
+    });
     nodes
 }
 

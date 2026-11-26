@@ -58,5 +58,8 @@ Standalone clone, if you don't already have it as a sibling:
 
 ```powershell
 git clone https://github.com/larsbrubaker/agg-gui.git ../agg-gui
+# agg-gui takes these two as path dependencies on the checkouts next to it
+git clone https://github.com/larsbrubaker/agg-rust.git ../agg-rust
+git clone https://github.com/larsbrubaker/tess2-rust.git ../tess2-rust
 ```
 
