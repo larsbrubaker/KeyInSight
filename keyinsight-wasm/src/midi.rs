@@ -26,13 +26,15 @@ const RING_SECONDS: f64 = 2.0;
 const RING_CAP: usize = 4096;
 
 type PacketRing = Rc<RefCell<VecDeque<(Vec<u8>, f64)>>>;
+/// An input port with its `onmidimessage` listener, kept alive together.
+type ListenedInput = (MidiInput, Closure<dyn FnMut(MidiMessageEvent)>);
 
 #[derive(Default)]
 struct WebMidiState {
     access: Option<MidiAccess>,
     ring: PacketRing,
     /// Inputs we listen to, by port id, with their listener kept alive.
-    inputs: HashMap<String, (MidiInput, Closure<dyn FnMut(MidiMessageEvent)>)>,
+    inputs: HashMap<String, ListenedInput>,
     on_state_change: Option<Closure<dyn FnMut(MidiConnectionEvent)>>,
     /// Set by `onstatechange`, cleared by `poll_devices`.
     changed: bool,

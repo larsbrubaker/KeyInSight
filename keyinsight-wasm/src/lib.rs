@@ -2,7 +2,7 @@
 //!
 //! Thinnest possible browser shim: everything platform-generic (canvas
 //! sizing, wgpu/WebGL2 surface, the rAF loop, DOM pointer / wheel /
-//! keyboard / clipboard listeners) lives in `demo_wgpu::web_shell`. This
+//! keyboard / clipboard listeners) lives in `agg-gui-web-shell`. This
 //! crate contributes only what is genuinely specific to KeyInSight in a
 //! browser: the [`KeyInSightPlatform`] implementation (localStorage-backed
 //! persistence, Web MIDI, WebAudio, getUserMedia, the Screen Wake Lock —
@@ -17,7 +17,8 @@ mod wake_lock;
 
 use std::rc::Rc;
 
-use demo_wgpu::web_shell;
+use agg_gui::App;
+use agg_gui_web_shell::{Backend, WebShellConfig, WebShellHost};
 use keyinsight_core::audio::AudioOut;
 use keyinsight_core::persistence::Storage;
 use keyinsight_core::{build_keyinsight_app, KeyInSightPlatform, UiFonts};
@@ -88,30 +89,33 @@ impl KeyInSightPlatform for WasmPlatform {
     }
 }
 
-thread_local! {
-    static HANDLES: std::cell::RefCell<Option<keyinsight_core::KeyInSightHandles>> =
-        const { std::cell::RefCell::new(None) };
+/// Advances the engine (input queue, deferred actions, metronome sweep) on
+/// every tick of the shell's frame loop.
+struct EngineTick(keyinsight_core::KeyInSightHandles);
+
+impl WebShellHost for EngineTick {
+    fn on_tick(&mut self, _app: &mut App) {
+        self.0.tick();
+    }
+
+    /// The metronome sweep and the input queue run on time, not on events,
+    /// so the loop keeps ticking every frame.
+    fn wants_tick(&mut self, _app: &mut App) -> bool {
+        true
+    }
 }
 
 #[wasm_bindgen(start)]
 pub fn start() {
-    web_shell::start(
-        "keyinsight-canvas",
-        || {
-            let (app, handles) = build_keyinsight_app(UiFonts::bundled(), WasmPlatform::new());
-            HANDLES.with(|h| *h.borrow_mut() = Some(handles));
-            app
-        },
-        // Advance the engine every painted frame (input queue, deferred
-        // actions, metronome sweep).
-        || {
-            HANDLES.with(|h| {
-                if let Some(handles) = h.borrow().as_ref() {
-                    handles.tick();
-                }
-            });
-        },
-    );
+    let config = WebShellConfig::new("keyinsight-canvas")
+        .with_backend(Backend::WebGl2)
+        .with_device_label("keyinsight-wasm");
+    // A failure is already on the console and in the shell's error panel by
+    // the time `start` returns it; there is nothing to add.
+    let _ = agg_gui_web_shell::start(config, |_init| {
+        let (app, handles) = build_keyinsight_app(UiFonts::bundled(), WasmPlatform::new());
+        Ok((app, EngineTick(handles)))
+    });
 }
 
 /// Report the port version to the hosting page (used by the status site).

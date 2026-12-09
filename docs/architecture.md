@@ -9,7 +9,7 @@ the app-data directory is OS-specific), `keyinsight-wasm` (browser shim).
 entire visible app. The window/canvas, wgpu surface, event loop, and ALL  
 input forwarding (pointer, wheel, keyboard, clipboard, DPR,  
 client-platform detection) live in the shared shells  
-`demo_wgpu::native_shell` / `demo_wgpu::web_shell` (agg-gui workspace).  
+`agg-gui-shell` / `agg-gui-web-shell` (agg-gui workspace).  
 The shims contain ONLY app-specific glue: the `KeyInSightPlatform` impl  
 (MIDI, audio out, mic, storage) and per-frame clock ticks. Do not add  
 generic plumbing to a shim — extend the shared shells instead so every  

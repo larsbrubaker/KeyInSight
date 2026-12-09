@@ -14,10 +14,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 keyinsight-core = { path = "../keyinsight-core" }
 agg-gui = { workspace = true }
-# Kept only for `demo_wgpu::web_shell` (canvas + rAF + DOM input) — the
-# renderer itself is the published agg-gui-wgpu, which demo-wgpu re-exports.
-# Swap to a published web shell when one exists.
-demo-wgpu = { workspace = true }
+# The browser shell: canvas, wgpu/WebGL2 surface, rAF loop, DOM input.
+agg-gui-web-shell = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
@@ -34,6 +32,7 @@ web-sys = { version = "0.3", features = [
     "AudioDestinationNode",
     "AudioNode",
     "AudioParam",
+    "AudioScheduledSourceNode",
     # Microphone capture (mic input backend).
     "MediaDevices",
     "MediaStream",

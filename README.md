@@ -46,8 +46,8 @@ refinements.
 | `keyinsight-swift-reference/` | The pinned Swift source being ported (git submodule) |
 | `docs/` | Porting rules, platform substitutions, architecture, build/deploy |
 | `keyinsight-core/` | The entire app: engine, score model, skill model, widgets. `wasm32`-clean. |
-| `keyinsight-native/` | Desktop shim (platform impl over `demo_wgpu::native_shell`) |
-| `keyinsight-wasm/` | Browser shim (platform impl over `demo_wgpu::web_shell`) |
+| `keyinsight-native/` | Desktop shim (platform impl over `agg-gui-shell`) |
+| `keyinsight-wasm/` | Browser shim (platform impl over `agg-gui-web-shell`) |
 | `demo/` | Vite site that hosts the WASM build (GitHub Pages) |
 
 ## Building

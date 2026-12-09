@@ -97,7 +97,8 @@ impl AudioOut for WebAudioOut {
                 .ok()?;
             source.start().ok()?;
             if let Some(previous) = state.clip_source.replace(source) {
-                let _ = previous.stop();
+                // `stop` lives on the parent interface; the subclass one is deprecated.
+                let _ = web_sys::AudioScheduledSourceNode::stop(&previous);
             }
             Some(())
         })
@@ -107,7 +108,7 @@ impl AudioOut for WebAudioOut {
     fn stop_smf(&self) {
         self.with_state(|state| {
             if let Some(source) = state.clip_source.take() {
-                let _ = source.stop();
+                let _ = web_sys::AudioScheduledSourceNode::stop(&source);
             }
             Some(())
         });
@@ -136,8 +137,6 @@ fn to_buffer(ctx: &AudioContext, samples: &[f32]) -> Option<AudioBuffer> {
     let buffer = ctx
         .create_buffer(1, samples.len().max(1) as u32, ctx.sample_rate())
         .ok()?;
-    // web-sys takes &mut [f32] here despite only reading it.
-    let mut copy: Vec<f32> = samples.to_vec();
-    buffer.copy_to_channel(&mut copy, 0).ok()?;
+    buffer.copy_to_channel(samples, 0).ok()?;
     Some(buffer)
 }
