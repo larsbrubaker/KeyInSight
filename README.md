@@ -88,7 +88,8 @@ SMuFL staff renderer, GRDB → storage trait),
   `keyinsight-<version>-source.tar.gz`, the complete source with verovio-rust at the pinned
   commit, and every package ships [licenses/verovio-NOTICE.txt](licenses/verovio-NOTICE.txt),
   which explains how to rebuild KeyInSight with a modified verovio-rust, beside the LGPL and GPL
-  texts.
+  texts. The web version serves the same files, and the commits it was built from, at
+  <https://larsbrubaker.github.io/KeyInSight/licenses/>.
 - The fonts (Inter, Cascadia Code, Font Awesome, and verovio-rust's Leipzig) are under the
   **SIL Open Font License 1.1**; their license texts are in `keyinsight-core/assets/` and
   `licenses/` and ship with every package.

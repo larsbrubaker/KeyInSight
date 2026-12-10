@@ -18,18 +18,27 @@ Corresponding source
   https://github.com/larsbrubaker/KeyInSight/releases: the complete source of that release of
   KeyInSight, verovio-rust included.
 - verovio-rust's own repository: https://github.com/larsbrubaker/verovio-rust
+- The web version (https://larsbrubaker.github.io/KeyInSight/) is built from the repository's
+  main branch. Its licenses/SOURCE.txt (on that site) names the commits it was built from:
+  KeyInSight's, which pins verovio-rust as a submodule, and the siblings' below. It builds from
+  them as below, with `wasm-pack build keyinsight-wasm` in place of `cargo build` (README.md,
+  "Building").
 
 Rebuilding KeyInSight with a modified verovio-rust
 --------------------------------------------------
 
-You need Rust 1.88 or newer (https://rustup.rs). KeyInSight builds against local checkouts of
-agg-gui, agg-rust and tess2-rust placed beside its folder (Cargo.toml's [patch.crates-io]), as its
-own release builds do:
+You need Rust 1.88 or newer (https://rustup.rs) and git. KeyInSight builds against checkouts of
+agg-gui, agg-rust and tess2-rust placed beside its folder (Cargo.toml's [patch.crates-io]), at the
+commits the release was built with, which SIBLINGS.txt in the source archive lists:
 
     tar -xzf keyinsight-<version>-source.tar.gz
+    cat keyinsight-<version>/SIBLINGS.txt
     git clone https://github.com/larsbrubaker/agg-gui.git
+    git -C agg-gui checkout <agg-gui's commit from SIBLINGS.txt>
     git clone https://github.com/larsbrubaker/agg-rust.git
+    git -C agg-rust checkout <agg-rust's commit from SIBLINGS.txt>
     git clone https://github.com/larsbrubaker/tess2-rust.git
+    git -C tess2-rust checkout <tess2-rust's commit from SIBLINGS.txt>
     cd keyinsight-<version>
 
 Then change verovio-rust, either way:

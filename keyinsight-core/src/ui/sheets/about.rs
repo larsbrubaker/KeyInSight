@@ -114,7 +114,7 @@ pub(crate) const SECTIONS: &[(&str, &[Block])] = &[
     (
         "Third-party software",
         &[Block::Paragraph(
-            "Music engraving by verovio-rust, a Rust port of Verovio (the Verovio authors / RISM Digital Center), under the GNU LGPL-3.0-or-later: https://github.com/larsbrubaker/verovio-rust. KeyInSight's own source, verovio-rust included, is at https://github.com/larsbrubaker/KeyInSight.",
+            "Music engraving by verovio-rust, a Rust port of Verovio (the Verovio authors / RISM Digital Center), under the GNU LGPL-3.0-or-later: https://github.com/larsbrubaker/verovio-rust. Its license texts, verovio-COPYING.LESSER.txt (LGPL-3.0) and verovio-COPYING.txt (GPL-3.0), and verovio-NOTICE.txt (where the source is, and how to rebuild KeyInSight with a changed verovio-rust) are installed beside the KeyInSight program, in KeyInSight.app/Contents/Resources on macOS, and in the web version at https://larsbrubaker.github.io/KeyInSight/licenses/.",
         )],
     ),
 ];

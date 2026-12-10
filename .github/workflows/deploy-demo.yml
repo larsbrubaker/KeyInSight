@@ -85,6 +85,25 @@ jobs:
         working-directory: KeyInSight/demo
         run: bun run build
 
+      # verovio-rust (LGPL-3.0) is linked into the wasm too: the site serves its license texts and
+      # notice (the About sheet points at licenses/), and SOURCE.txt names the commits built, as
+      # the release source archive's SIBLINGS.txt does.
+      - name: Add the license texts and the source commits
+        run: |
+          mkdir -p KeyInSight/demo/dist/licenses
+          cp KeyInSight/licenses/* KeyInSight/demo/dist/licenses/
+          {
+            echo "The commits this site was built from. Clone each beside the others, as below, and"
+            echo "check out its commit; KeyInSight pins verovio-rust as a git submodule"
+            echo "(git submodule update --init verovio-rust). See verovio-NOTICE.txt."
+            echo
+            for repo in KeyInSight agg-gui agg-rust tess2-rust; do
+              echo "https://github.com/larsbrubaker/$repo.git $(git -C "$repo" rev-parse HEAD)"
+            done
+          } > KeyInSight/demo/dist/licenses/SOURCE.txt
+          ls -l KeyInSight/demo/dist/licenses
+          cat KeyInSight/demo/dist/licenses/SOURCE.txt
+
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
