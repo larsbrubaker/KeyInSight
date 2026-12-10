@@ -32,4 +32,6 @@ jobs:
       png: assets/icon/keyinsight-1024.png
       uninstall-guid: "{9E308366-7A1E-4F35-A5E2-D8D14910EC5C}"
       linux-packages: libasound2-dev
+      # verovio-rust (LGPL-3.0, linked in) is a git submodule inside this repo.
+      submodules: "true"
       macos-category: public.app-category.education
