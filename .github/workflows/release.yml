@@ -31,6 +31,18 @@ jobs:
       ico: assets/icon/keyinsight.ico
       png: assets/icon/keyinsight-1024.png
       uninstall-guid: "{9E308366-7A1E-4F35-A5E2-D8D14910EC5C}"
+      # The bundled fonts' licenses (SIL OFL 1.1) ship beside the app with the README and LICENSE.
+      # licenses/ holds verovio-rust's LGPL-3.0, the GPL-3.0 it builds on, and its Leipzig
+      # font's OFL.
+      files: >-
+        README.md
+        LICENSE
+        keyinsight-core/assets/Inter-LICENSE.txt
+        keyinsight-core/assets/CascadiaCode-LICENSE-OFL.txt
+        keyinsight-core/assets/FontAwesome-LICENSE-OFL.txt
+        licenses/Leipzig-LICENSE-OFL.txt
+        licenses/verovio-COPYING.LESSER.txt
+        licenses/verovio-COPYING.txt
       linux-packages: libasound2-dev
       # verovio-rust (LGPL-3.0, linked in) is a git submodule inside this repo.
       submodules: "true"
