@@ -32,8 +32,8 @@ jobs:
       png: assets/icon/keyinsight-1024.png
       uninstall-guid: "{9E308366-7A1E-4F35-A5E2-D8D14910EC5C}"
       # The bundled fonts' licenses (SIL OFL 1.1) ship beside the app with the README and LICENSE.
-      # licenses/ holds verovio-rust's LGPL-3.0, the GPL-3.0 it builds on, and its Leipzig
-      # font's OFL.
+      # licenses/ holds verovio-rust's LGPL-3.0, the GPL-3.0 it builds on, its notice (where its
+      # source is, and how to rebuild KeyInSight with a changed copy), and its Leipzig font's OFL.
       files: >-
         README.md
         LICENSE
@@ -43,7 +43,14 @@ jobs:
         licenses/Leipzig-LICENSE-OFL.txt
         licenses/verovio-COPYING.LESSER.txt
         licenses/verovio-COPYING.txt
+        licenses/verovio-NOTICE.txt
       linux-packages: libasound2-dev
       # verovio-rust (LGPL-3.0, linked in) is a git submodule inside this repo.
       submodules: "true"
+      # The LGPL asks for verovio-rust's source with the binary: every release carries
+      # keyinsight-<version>-source.tar.gz, verovio-rust's files included. Left out: the Swift
+      # reference (not built, and not ours to give out) and verovio-rust's own C++ reference
+      # (upstream Verovio, not built either).
+      source-archive: true
+      source-archive-exclude: keyinsight-swift-reference verovio-rust/verovio-cpp-reference
       macos-category: public.app-category.education

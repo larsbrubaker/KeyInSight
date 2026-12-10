@@ -5,6 +5,10 @@
 //! The Swift `term` bodies are inline-Markdown (`*italics*`); agg-gui
 //! labels are plain text, so the emphasis asterisks are stripped and the
 //! words stand unmarked (see `docs/platform-substitutions.md`).
+//!
+//! The last section, "Third-party software", is the port's own, not
+//! Swift's: the notice verovio-rust's LGPL-3.0 asks for, since it is
+//! linked into the program.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -107,6 +111,12 @@ pub(crate) const SECTIONS: &[(&str, &[Block])] = &[
             ),
         ],
     ),
+    (
+        "Third-party software",
+        &[Block::Paragraph(
+            "Music engraving by verovio-rust, a Rust port of Verovio (the Verovio authors / RISM Digital Center), under the GNU LGPL-3.0-or-later: https://github.com/larsbrubaker/verovio-rust. KeyInSight's own source, verovio-rust included, is at https://github.com/larsbrubaker/KeyInSight.",
+        )],
+    ),
 ];
 
 pub fn build_about_sheet(fonts: &UiFonts, cells: &SidePanelCells) -> Box<dyn Widget> {
@@ -204,7 +214,8 @@ mod tests {
                 "The model",
                 "Two reading skills",
                 "How progression works",
-                "What each mode trains"
+                "What each mode trains",
+                "Third-party software"
             ]
         );
         for (_, blocks) in SECTIONS {

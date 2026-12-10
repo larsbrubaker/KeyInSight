@@ -1,0 +1,49 @@
+KeyInSight uses verovio-rust
+============================
+
+KeyInSight contains verovio-rust, a Rust port of Verovio (copyright the Verovio authors / RISM
+Digital Center), statically linked into its program. verovio-rust is licensed under the GNU Lesser
+General Public License, version 3 or (at your option) any later version. Its texts ship beside
+this file: verovio-COPYING.LESSER.txt (the LGPL-3.0) and verovio-COPYING.txt (the GPL-3.0 it builds
+on). KeyInSight's own code is under the MIT license (LICENSE).
+
+The version used is the commit of verovio-rust that this release of KeyInSight pins as a git
+submodule: the one in the verovio-rust folder of the source archive below, and the one GitHub
+shows for verovio-rust at the release's tag in https://github.com/larsbrubaker/KeyInSight.
+
+Corresponding source
+--------------------
+
+- keyinsight-<version>-source.tar.gz, attached to each release at
+  https://github.com/larsbrubaker/KeyInSight/releases: the complete source of that release of
+  KeyInSight, verovio-rust included.
+- verovio-rust's own repository: https://github.com/larsbrubaker/verovio-rust
+
+Rebuilding KeyInSight with a modified verovio-rust
+--------------------------------------------------
+
+You need Rust 1.88 or newer (https://rustup.rs). KeyInSight builds against local checkouts of
+agg-gui, agg-rust and tess2-rust placed beside its folder (Cargo.toml's [patch.crates-io]), as its
+own release builds do:
+
+    tar -xzf keyinsight-<version>-source.tar.gz
+    git clone https://github.com/larsbrubaker/agg-gui.git
+    git clone https://github.com/larsbrubaker/agg-rust.git
+    git clone https://github.com/larsbrubaker/tess2-rust.git
+    cd keyinsight-<version>
+
+Then change verovio-rust, either way:
+
+- edit the files in the verovio-rust folder; or
+- point the workspace at your own copy: in Cargo.toml, under [workspace.dependencies], change
+  `verovio-rust = { path = "verovio-rust" }` to your copy's path, or to
+  `verovio-rust = { git = "https://example.com/your/verovio-rust.git" }`.
+
+and build:
+
+    cargo build --release -p keyinsight-native
+
+The program is target/release/keyinsight-native (keyinsight-native.exe on Windows). It replaces
+the one in your KeyInSight folder. On macOS, copy it over
+KeyInSight.app/Contents/MacOS/keyinsight-native and sign the app again:
+`codesign --force --deep -s - KeyInSight.app`.

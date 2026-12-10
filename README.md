@@ -79,6 +79,21 @@ SMuFL staff renderer, GRDB → storage trait),
 [architecture](docs/architecture.md), and
 [build & deploy](docs/build-and-deploy.md).
 
+## Third-party software
+
+- **[verovio-rust](https://github.com/larsbrubaker/verovio-rust)**, a Rust port of
+  [Verovio](https://github.com/rism-digital/verovio) (the Verovio authors / RISM Digital Center),
+  is compiled into the app under the **LGPL-3.0-or-later**. Each
+  [release](https://github.com/larsbrubaker/KeyInSight/releases) carries
+  `keyinsight-<version>-source.tar.gz`, the complete source with verovio-rust at the pinned
+  commit, and every package ships [licenses/verovio-NOTICE.txt](licenses/verovio-NOTICE.txt),
+  which explains how to rebuild KeyInSight with a modified verovio-rust, beside the LGPL and GPL
+  texts.
+- The fonts (Inter, Cascadia Code, Font Awesome, and verovio-rust's Leipzig) are under the
+  **SIL Open Font License 1.1**; their license texts are in `keyinsight-core/assets/` and
+  `licenses/` and ship with every package.
+- The piano sound bank (Upright Piano KW, FreePats) is CC0.
+
 ## License
 
 MIT for the Rust code in this repository. The Swift reference submodule
