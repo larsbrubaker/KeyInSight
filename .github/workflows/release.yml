@@ -1,0 +1,35 @@
+# Release builds of KeyInSight, through the rust-apps family's shared release workflow in
+# NativeInstaller: a Linux tar.gz, a Windows zip and setup exe, and a macOS universal zip.
+#
+# A tag `v*` (matching the workspace version) builds everything and publishes a GitHub Release.
+# A manual run (workflow_dispatch) only builds the packages and keeps them as workflow artifacts.
+#
+# The siblings are the repos ci.yml checks out beside KeyInSight: agg-gui (patched in
+# Cargo.toml) and agg-rust and tess2-rust (agg-gui's path dependencies). libasound2-dev is for
+# cpal's ALSA backend.
+#
+# The uninstall GUID identifies KeyInSight's install on every PC: it must never change.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: larsbrubaker/NativeInstaller/.github/workflows/rust-app-release.yml@main
+    with:
+      name: KeyInSight
+      id: keyinsight
+      package: keyinsight-native
+      bin: keyinsight-native
+      siblings: agg-gui agg-rust tess2-rust
+      ico: assets/icon/keyinsight.ico
+      png: assets/icon/keyinsight-1024.png
+      uninstall-guid: "{9E308366-7A1E-4F35-A5E2-D8D14910EC5C}"
+      linux-packages: libasound2-dev
+      macos-category: public.app-category.education
