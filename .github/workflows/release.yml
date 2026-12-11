@@ -57,3 +57,7 @@ jobs:
       # The microphone permission's text: without it macOS never asks for the permission and
       # the bundled app's mic input records only silence.
       macos-plist-extra: packaging/macos/Info-extra.plist
+    # The app's CrashReporter ingest key: compiled into the release build, and used to upload
+    # its symbols. Without it the release still builds, but never sends crash reports.
+    secrets:
+      CRASH_REPORTER_KEY: ${{ secrets.CRASH_REPORTER_KEY }}

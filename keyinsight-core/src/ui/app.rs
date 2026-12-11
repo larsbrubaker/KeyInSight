@@ -249,6 +249,17 @@ pub fn build_keyinsight_app<P: KeyInSightPlatform>(
     fonts: UiFonts,
     platform: P,
 ) -> (App, KeyInSightHandles) {
+    build_keyinsight_app_with(fonts, platform, Vec::new())
+}
+
+/// [`build_keyinsight_app`] with `overlays` stacked above the app: sheets a
+/// shell owns, such as the native shell's crash-report prompt (the crash
+/// reporter is native-only, so the core does not depend on it).
+pub fn build_keyinsight_app_with<P: KeyInSightPlatform>(
+    fonts: UiFonts,
+    platform: P,
+    overlays: Vec<Box<dyn Widget>>,
+) -> (App, KeyInSightHandles) {
     // KeyInSight is a light-themed app on every platform — sheet music is
     // black ink on a light page, and the chrome follows (see CLAUDE.md).
     // The accent is macOS's system blue (`Color.accentColor`), so the
@@ -365,18 +376,25 @@ pub fn build_keyinsight_app<P: KeyInSightPlatform>(
             &engine, &fonts, &clock, &cells, &platform,
         ));
 
-    let root = TrainingRoot {
+    let mut root: Box<dyn Widget> = Box::new(TrainingRoot {
         engine: Rc::clone(&engine),
         children: vec![Box::new(stack)],
         bounds: Rect::new(0.0, 0.0, 0.0, 0.0),
-    };
+    });
+    if !overlays.is_empty() {
+        let mut over = Stack::new().add(root);
+        for overlay in overlays {
+            over = over.add(overlay);
+        }
+        root = Box::new(over);
+    }
 
     engine.borrow_mut().start();
     // Give the root keyboard focus so piano keys sound immediately.
     agg_gui::focus::request_focus(TRAINING_ROOT_FOCUS_ID);
 
     (
-        App::new(Box::new(root)),
+        App::new(root),
         KeyInSightHandles {
             engine,
             show_library: Rc::clone(&cells.show_library),

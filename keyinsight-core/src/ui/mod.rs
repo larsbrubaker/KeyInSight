@@ -19,7 +19,9 @@ pub(crate) mod sheets;
 pub(crate) mod side_panel;
 mod toggle_row;
 
-pub use app::{build_keyinsight_app, KeyInSightHandles, KeyInSightPlatform};
+pub use app::{
+    build_keyinsight_app, build_keyinsight_app_with, KeyInSightHandles, KeyInSightPlatform,
+};
 pub use dynamic_label::DynamicLabel;
 pub use fonts::UiFonts;
 pub use info_rows::{InfoRow, InfoRows, RowStyle};

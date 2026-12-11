@@ -29,7 +29,7 @@ use std::rc::Rc;
 use agg_gui_shell::{Frame, ShellConfig, ShellHost};
 use keyinsight_core::audio::AudioOut;
 use keyinsight_core::persistence::Storage;
-use keyinsight_core::{build_keyinsight_app, KeyInSightHandles, KeyInSightPlatform, UiFonts};
+use keyinsight_core::{build_keyinsight_app_with, KeyInSightHandles, KeyInSightPlatform, UiFonts};
 
 /// File-backed storage in the platform app-data directory (the port of
 /// `AppDatabase.onDisk()`'s Application Support path).
@@ -37,27 +37,32 @@ struct FileStorage {
     path: PathBuf,
 }
 
+/// The app-data folder the storage file (and crash reports) live in.
+/// Windows: %APPDATA%; macOS: ~/Library/Application Support (the exact
+/// directory the Swift app's `AppDatabase.onDisk()` used); elsewhere: XDG
+/// ~/.local/share. `None` when neither variable is set.
+fn app_data_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|home| {
+                let mut p = PathBuf::from(home);
+                if cfg!(target_os = "macos") {
+                    p.push("Library");
+                    p.push("Application Support");
+                } else {
+                    p.push(".local");
+                    p.push("share");
+                }
+                p
+            })
+        })?;
+    Some(base.join("KeyInSight"))
+}
+
 impl FileStorage {
     fn in_app_data() -> Option<Self> {
-        // Windows: %APPDATA%; macOS: ~/Library/Application Support (the
-        // exact directory the Swift app's `AppDatabase.onDisk()` used);
-        // elsewhere: XDG ~/.local/share.
-        let base = std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("HOME").map(|home| {
-                    let mut p = PathBuf::from(home);
-                    if cfg!(target_os = "macos") {
-                        p.push("Library");
-                        p.push("Application Support");
-                    } else {
-                        p.push(".local");
-                        p.push("share");
-                    }
-                    p
-                })
-            })?;
-        let dir = base.join("KeyInSight");
+        let dir = app_data_dir()?;
         std::fs::create_dir_all(&dir).ok()?;
         Some(Self {
             path: dir.join("keyinsight.json"),
@@ -225,7 +230,35 @@ fn main() {
         std::process::exit(demo());
     }
 
-    let (app, handles) = build_keyinsight_app(UiFonts::bundled(), NativePlatform::new());
+    // Panic reports go beside the storage file and are offered on the next
+    // start. Release builds carry the ingest key (CRASH_REPORTER_KEY, the
+    // release workflow's secret); other builds keep reports but never send
+    // them. Screenshot runs (and the headless modes above) keep no reports.
+    let reporter = app_data_dir()
+        .filter(|_| !std::env::args().any(|arg| arg == "--screenshot"))
+        .map(|dir| {
+            crash_report::install(crash_report::Config::new(
+                env!("CARGO_PKG_VERSION"),
+                option_env!("CRASH_REPORTER_KEY"),
+                dir,
+            ))
+        });
+    let fonts = UiFonts::bundled();
+    // Reports a previous run left: send them, or ask once (the answer is remembered).
+    let mut overlays = Vec::new();
+    if let Some(reporter) = &reporter {
+        match reporter.next_step() {
+            crash_report::NextStep::Send => reporter.send_pending(),
+            crash_report::NextStep::Ask(count) => overlays.push(crash_report::prompt::sheet(
+                reporter,
+                "KeyInSight",
+                count,
+                std::sync::Arc::clone(&fonts.regular),
+            )),
+            crash_report::NextStep::Nothing => {}
+        }
+    }
+    let (app, handles) = build_keyinsight_app_with(fonts, NativePlatform::new(), overlays);
     // Dev convenience (the Swift `--piece <slug>` launch hook): open
     // straight into a bundled piece.
     let args: Vec<String> = std::env::args().collect();

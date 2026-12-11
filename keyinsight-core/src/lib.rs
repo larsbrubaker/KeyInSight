@@ -20,7 +20,10 @@ pub mod score;
 pub mod skill;
 pub mod ui;
 
-pub use ui::{build_keyinsight_app, KeyInSightHandles, KeyInSightPlatform, UiFonts};
+pub use ui::{
+    build_keyinsight_app, build_keyinsight_app_with, KeyInSightHandles, KeyInSightPlatform,
+    UiFonts,
+};
 
 /// Version stamp reported by the demo site.
 pub const PORT_VERSION: &str = env!("CARGO_PKG_VERSION");
