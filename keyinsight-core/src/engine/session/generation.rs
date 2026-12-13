@@ -115,7 +115,8 @@ impl SessionEngine {
     /// note lands right after the count-in (earlier targets go negative;
     /// they're pre-resolved as skipped).
     pub fn tempo_targets(&self, exercise: &Exercise, start_event: usize) -> Vec<TempoExpected> {
-        let unit_ms = (60_000.0 / self.tempo_bpm) / 2.0;
+        let unit_ms =
+            (60_000.0 / self.tempo_bpm) / crate::score::NoteDuration::UNITS_PER_QUARTER as f64;
         let count_in_ms = self.count_in_beats as f64 * (60_000.0 / self.tempo_bpm);
         let events = exercise.match_events();
         let start_units = if start_event > 0 && start_event < events.len() {
@@ -340,7 +341,9 @@ impl SessionEngine {
                     .get(self.start_event_index)
                     .map(|e| e.start_units)
                     .unwrap_or(0);
-                self.start_beat_offset = (start_units / 2) % exercise.beats_per_measure;
+                self.start_beat_offset = (start_units
+                    / crate::score::NoteDuration::UNITS_PER_QUARTER)
+                    % exercise.beats_per_measure;
                 self.count_in_remaining = Some(self.count_in_beats);
                 self.beat_in_measure = 0;
                 self.set_current(self.start_event_index);

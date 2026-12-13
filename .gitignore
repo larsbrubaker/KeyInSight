@@ -26,3 +26,4 @@ keyinsight-wasm/pkg
 
 # Swift reference capture helper (built on demand by the capture scripts)
 tools/swift-reference-capture/windowid
+/keyinsight-core/assets/pieces/inochi-no-namae.musicxml

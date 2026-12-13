@@ -18,8 +18,9 @@ pub struct MidiFileEncoder;
 
 impl MidiFileEncoder {
     pub const TICKS_PER_QUARTER: i32 = 480;
-    /// Eighth-note units → ticks.
-    pub const TICKS_PER_UNIT: i32 = Self::TICKS_PER_QUARTER / 2;
+    /// Grid units → ticks.
+    pub const TICKS_PER_UNIT: i32 =
+        Self::TICKS_PER_QUARTER / crate::score::NoteDuration::UNITS_PER_QUARTER;
     /// Notes sound for this share of their value — slightly detached reads
     /// clearer than full legato for reference playback.
     pub const GATE_RATIO: f64 = 0.92;
@@ -149,12 +150,12 @@ impl MidiFileEncoder {
             })
             .max()
             .unwrap_or(0);
-        units as f64 * (60.0 / bpm) / 2.0
+        units as f64 * (60.0 / bpm) / crate::score::NoteDuration::UNITS_PER_QUARTER as f64
     }
 
     /// Start time of each sounded treble note, seconds from playback start.
     pub fn sounded_note_start_seconds(exercise: &Exercise, bpm: f64) -> Vec<f64> {
-        let unit_seconds = (60.0 / bpm) / 2.0;
+        let unit_seconds = (60.0 / bpm) / crate::score::NoteDuration::UNITS_PER_QUARTER as f64;
         exercise
             .sounded_note_start_units()
             .iter()
@@ -164,7 +165,7 @@ impl MidiFileEncoder {
 
     /// Start time of each combined match event (follow cursor).
     pub fn event_start_seconds(exercise: &Exercise, bpm: f64) -> Vec<f64> {
-        let unit_seconds = (60.0 / bpm) / 2.0;
+        let unit_seconds = (60.0 / bpm) / crate::score::NoteDuration::UNITS_PER_QUARTER as f64;
         exercise
             .match_events()
             .iter()

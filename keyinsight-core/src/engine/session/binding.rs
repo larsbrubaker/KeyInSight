@@ -17,18 +17,19 @@ impl SessionEngine {
         rendered: &crate::notation::Rendered,
     ) -> bool {
         let events = exercise.match_events();
-        let mut groups_by_q: std::collections::HashMap<u64, Vec<String>> =
+        let mut groups_by_units: std::collections::HashMap<i32, Vec<String>> =
             std::collections::HashMap::new();
         for (qstamp, ids) in &rendered.note_groups {
-            groups_by_q
-                .entry(qstamp.to_bits())
+            groups_by_units
+                .entry(
+                    (qstamp * crate::score::NoteDuration::UNITS_PER_QUARTER as f64).round() as i32,
+                )
                 .or_default()
                 .extend(ids.iter().cloned());
         }
         let mut bound_ids: Vec<Vec<String>> = Vec::new();
         for event in &events {
-            let qstamp = (event.start_units as f64) / 2.0;
-            let Some(mut ids) = groups_by_q.get(&qstamp.to_bits()).cloned() else {
+            let Some(mut ids) = groups_by_units.get(&event.start_units).cloned() else {
                 return false;
             };
             if ids.len() != event.pitches.len() {

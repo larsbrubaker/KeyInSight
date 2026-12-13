@@ -21,6 +21,7 @@
 
 mod audio;
 mod midi;
+mod pdf;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -86,6 +87,7 @@ impl Storage for FileStorage {
 
 /// Desktop implementation of the platform capability surface.
 struct NativePlatform {
+    pdf_job: RefCell<Option<pdf::Job>>,
     /// The held display-awake assertion (`DisplaySleepGuard.swift`);
     /// dropping it releases.
     display_guard: RefCell<Option<keepawake::KeepAwake>>,
@@ -95,6 +97,7 @@ impl NativePlatform {
     fn new() -> Self {
         Self {
             display_guard: RefCell::new(None),
+            pdf_job: RefCell::new(None),
         }
     }
 }
@@ -145,6 +148,40 @@ impl KeyInSightPlatform for NativePlatform {
                 on_file(data, name);
             }
             Err(err) => eprintln!("KeyInSight: couldn't read {}: {err}", path.display()),
+        }
+    }
+
+    fn supports_pdf_import(&self) -> bool {
+        true
+    }
+
+    fn open_pdf(&self, done: pdf::Completion) -> Result<Option<String>, String> {
+        let mut job = self.pdf_job.borrow_mut();
+        if job.is_some() {
+            return Err("Already reading a PDF".into());
+        }
+        let program = pdf::audiveris().ok_or(
+            "PDF import needs Audiveris (audiveris.github.io) in Applications or on PATH.",
+        )?;
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("PDF", &["pdf"])
+            .pick_file()
+        else {
+            return Ok(None);
+        };
+        let name = path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        *job = Some(pdf::Job::start(path, program, done)?);
+        Ok(Some(name))
+    }
+
+    fn poll_import(&self) {
+        let pending = self.pdf_job.take();
+        if let Some(job) = pending {
+            self.pdf_job.replace(job.poll());
         }
     }
 

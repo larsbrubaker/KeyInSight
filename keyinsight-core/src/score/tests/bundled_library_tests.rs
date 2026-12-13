@@ -19,7 +19,18 @@ fn bundled_pieces_load() {
     let pieces = RepertoireLibrary::bundled();
     // Every bundled file must parse — a piece that fails the importer is
     // silently dropped by bundled(), so pin the exact count.
-    assert_eq!(pieces.len(), 61);
+    let files = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/pieces"))
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .path()
+                .extension()
+                .is_some_and(|x| x == "musicxml")
+        })
+        .count();
+    assert_eq!(pieces.len(), files);
+    assert!(pieces.len() >= 61);
     let slugs: HashSet<&str> = pieces.iter().map(|p| p.slug.as_str()).collect();
     assert_eq!(slugs.len(), pieces.len());
     // Every two-hand edition sits alongside its one-hand base (the library
@@ -40,9 +51,9 @@ fn bundled_pieces_load() {
     assert_eq!(minuet.exercise.fifths, 1);
     assert_eq!(minuet.exercise.beats_per_measure, 3);
     assert_eq!(minuet.exercise.measures().len(), 8);
-    // Every measure exactly full (last one is a dotted half = 6 units).
+    // Every measure exactly full (last one is a dotted half = 36 units).
     for measure in minuet.exercise.measures() {
-        assert_eq!(measure.iter().map(|n| n.duration.units()).sum::<i32>(), 6);
+        assert_eq!(measure.iter().map(|n| n.duration.units()).sum::<i32>(), 36);
     }
     // Twinkle is the easiest of the set; Solace is the hardest melody.
     let twinkle = piece(&pieces, "twinkle-twinkle");

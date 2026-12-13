@@ -1,12 +1,14 @@
 //! MusicXML import for the growing subset: single part, one or two staves
-//! (grand staff with one voice per staff), chords, sharp keys up to 2
-//! sharps, durations our score model knows (eighth … whole incl. dotted),
+//! (one voice per staff), chords, key signatures up to seven sharps or
+//! flats, straight and dotted values, 3:2 triplets, and
 //! full measures. Anything else is rejected with a specific message — no
 //! silent stripping.
 //!
 //! Ports `Score/MusicXMLImporter.swift`. Swift used Foundation's
 //! `XMLDocument` DOM; here a minimal element tree is built with quick-xml
 //! (see [`Element`]) so the traversal logic stays line-mappable.
+
+mod omr;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
@@ -252,7 +254,7 @@ impl MusicXmlImporter {
             }
             // Full measures per voice keep chunking (and thus barlines)
             // aligned with the source. A short final measure is fine.
-            let expected_units = beats_per_measure * 2;
+            let expected_units = beats_per_measure * NoteDuration::UNITS_PER_QUARTER;
             for (units, name) in [(treble_units, "treble"), (bass_units, "bass")] {
                 if (units > 0 || name == "treble")
                     && (units > expected_units
@@ -291,9 +293,6 @@ fn parse_note(element: &Element, divisions: i32) -> Result<(ScoreNote, i32), Imp
     if element.first("grace").is_some() {
         return Err(ImportError::Unsupported("grace notes".into()));
     }
-    if element.first("time-modification").is_some() {
-        return Err(ImportError::Unsupported("tuplets".into()));
-    }
     let is_chord_member = element.first("chord").is_some();
     // A tie stop marks this note as a continuation of the previous event.
     let tied_from_previous = element
@@ -304,19 +303,20 @@ fn parse_note(element: &Element, divisions: i32) -> Result<(ScoreNote, i32), Imp
     let Some(raw_duration) = int_value(element, "duration") else {
         return Err(ImportError::Unsupported("notes without duration".into()));
     };
-    let scaled = raw_duration * 2;
+    let scaled = i64::from(raw_duration) * i64::from(NoteDuration::UNITS_PER_QUARTER);
+    let divisions = i64::from(divisions);
     if scaled % divisions != 0 {
         return Err(ImportError::Unsupported(
-            "note values outside eighth–whole".into(),
+            "note values outside 16th–whole".into(),
         ));
     }
     let Some(duration) = NoteDuration::ALL
         .iter()
         .copied()
-        .find(|d| d.units() == scaled / divisions)
+        .find(|d| i64::from(d.units()) == scaled / divisions)
     else {
         return Err(ImportError::Unsupported(
-            "note values outside eighth–whole".into(),
+            "note values outside 16th–whole".into(),
         ));
     };
 

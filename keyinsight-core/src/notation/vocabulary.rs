@@ -11,6 +11,11 @@ pub struct NotationVocabulary;
 impl NotationVocabulary {
     pub fn duration_name(duration: NoteDuration) -> &'static str {
         match duration {
+            NoteDuration::TripletSixteenth => "triplet sixteenth note",
+            NoteDuration::Sixteenth => "sixteenth note",
+            NoteDuration::TripletEighth => "triplet eighth note",
+            NoteDuration::TripletQuarter => "triplet quarter note",
+            NoteDuration::DottedEighth => "dotted eighth note",
             NoteDuration::Eighth => "eighth note",
             NoteDuration::Quarter => "quarter note",
             NoteDuration::DottedQuarter => "dotted quarter note",

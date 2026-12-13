@@ -67,6 +67,21 @@ pub trait KeyInSightPlatform: 'static {
         let _ = on_file;
     }
 
+    fn supports_pdf_import(&self) -> bool {
+        false
+    }
+
+    /// Return the selected title, or None on cancellation. Deliver slow
+    /// conversion results on the UI thread from poll_import.
+    fn open_pdf(
+        &self,
+        _done: Box<dyn FnOnce(Result<crate::score::RepertoirePiece, String>)>,
+    ) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+
+    fn poll_import(&self) {}
+
     /// Hold off display sleep while an exercise is running. Piano input
     /// (MIDI, mic, self-verify) isn't user activity to the OS (the Swift
     /// `DisplaySleepGuard` power assertion). Default: no-op.
@@ -148,6 +163,7 @@ fn host_clock() -> Rc<dyn Fn() -> f64> {
 /// frame, refreshes the Conditional visibility cells, and routes computer
 /// keyboard input to the simulated backend (the Swift NSEvent monitor).
 struct TrainingRoot {
+    platform: SharedPlatform,
     engine: Rc<RefCell<SessionEngine>>,
     children: Vec<Box<dyn Widget>>,
     bounds: Rect,
@@ -176,6 +192,7 @@ impl Widget for TrainingRoot {
 
     fn layout(&mut self, available: Size) -> Size {
         {
+            self.platform.poll_import();
             let mut engine = self.engine.borrow_mut();
             engine.tick();
             side_panel::refresh_visibility_cells(&engine);
@@ -377,6 +394,7 @@ pub fn build_keyinsight_app_with<P: KeyInSightPlatform>(
         ));
 
     let mut root: Box<dyn Widget> = Box::new(TrainingRoot {
+        platform,
         engine: Rc::clone(&engine),
         children: vec![Box::new(stack)],
         bounds: Rect::new(0.0, 0.0, 0.0, 0.0),

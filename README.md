@@ -17,7 +17,7 @@ The original is a macOS Swift/SwiftUI app. This port is Rust +
 
 ## Status
 
-**Phase 1 port complete and synced with upstream Swift `9fc4f78`.** All
+**Phase 1 port complete and synced with upstream Swift `bb54bd2`.** All
 engine modules are ported from Swift with their test suites (Core, Score,
 Engine + SessionEngine, Skill, Persistence, Audio DSP, Input, Notation,
 UI): the adaptive trainer runs end-to-end — generated exercises engraved
@@ -38,6 +38,20 @@ calibration sheet, player dialogs, Verovio-faithful spacing and
 justification with multi-system line breaking, and the Swift app's visual
 layout. Still to come: native MIDI (midir), Web MIDI, and engraving
 refinements.
+
+## Importing sheet music
+
+On desktop, use **Library → Import MusicXML…** for a single piano part.
+The score grid supports sixteenths, dotted eighths and triplets, with
+12 units per quarter and 480 MIDI ticks per quarter.
+
+**Library → Import PDF…** requires a separate installation of
+[Audiveris](https://audiveris.github.io/) in Applications or on PATH.
+Conversion runs locally in the background. It merges simultaneous voices
+into chords and chooses straight or triplet timing per beat. Check the result
+against the original, especially for tuplets that span beats. If the folder
+is writable, KeyInSight saves a same-name MusicXML file for faster
+reopening. Existing files are preserved.
 
 ## Layout
 

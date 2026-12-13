@@ -37,7 +37,7 @@ fn chord_members_share_onset_and_matcher_set() {
         4,
     );
     assert_eq!(exercise.expected_sets(), sets(&[&[60, 64], &[67]]));
-    assert_eq!(exercise.sounded_note_start_units(), [0, 0, 2]);
+    assert_eq!(exercise.sounded_note_start_units(), [0, 0, 12]);
     assert_eq!(exercise.measures().len(), 1);
 }
 
@@ -177,7 +177,7 @@ fn matcher_requires_both_hands_at_shared_onsets() {
 #[test]
 fn encoder_emits_backup_and_two_voices() {
     let xml = MusicXmlEncoder::encode(&two_voice_exercise());
-    assert!(xml.contains("<backup><duration>8</duration></backup>"));
+    assert!(xml.contains("<backup><duration>48</duration></backup>"));
     assert!(xml.contains("<voice>1</voice>"));
     assert!(xml.contains("<voice>2</voice>"));
     assert!(xml.contains("<staves>2</staves>"));
@@ -319,15 +319,15 @@ fn tie_continuation_is_not_a_new_onset() {
     assert_eq!(exercise.expected_sets(), sets(&[&[60], &[62]]));
     let spans = Exercise::voice_note_spans(&exercise.notes);
     assert_eq!(spans.len(), 2);
-    assert_eq!(spans[0].length_units, 8); // extended across the tie
-    assert_eq!(spans[1].start_units, 8); // D4 starts at bar 2
+    assert_eq!(spans[0].length_units, 48); // extended across the tie
+    assert_eq!(spans[1].start_units, 48); // D4 starts at bar 2
     assert_eq!(
         exercise
             .match_events()
             .iter()
             .map(|e| e.start_units)
             .collect::<Vec<_>>(),
-        [0, 8]
+        [0, 48]
     );
 }
 
@@ -390,22 +390,28 @@ fn engraver_timemap_skips_tie_continuations() {
     let rendered = renderer
         .render(&MusicXmlEncoder::encode(&exercise))
         .expect("tied score engraves");
-    let mut groups: std::collections::HashMap<u64, Vec<String>> = std::collections::HashMap::new();
+    let mut groups: std::collections::HashMap<i32, Vec<String>> = std::collections::HashMap::new();
     for (qstamp, ids) in &rendered.note_groups {
         groups
-            .entry(qstamp.to_bits())
+            .entry((qstamp * crate::score::NoteDuration::UNITS_PER_QUARTER as f64).round() as i32)
             .or_default()
             .extend(ids.iter().cloned());
     }
     for event in exercise.match_events() {
-        let q = event.start_units as f64 / 2.0;
-        let ids = groups.get(&q.to_bits()).expect("timemap group exists");
-        let pitches: Vec<u8> = ids.iter().filter_map(|id| renderer.midi_pitch(id)).collect();
+        let q = event.start_units;
+        let ids = groups.get(&q).expect("timemap group exists");
+        let pitches: Vec<u8> = ids
+            .iter()
+            .filter_map(|id| renderer.midi_pitch(id))
+            .collect();
         for pitch in &event.pitches {
-            assert!(pitches.contains(pitch), "pitch {pitch} missing at qstamp {q}");
+            assert!(
+                pitches.contains(pitch),
+                "pitch {pitch} missing at grid position {q}"
+            );
         }
     }
     // No onset appears at the tie continuation (qstamp 2.0) — the divergence
     // from C++ Verovio this port standardizes on.
-    assert!(!groups.contains_key(&2.0f64.to_bits()));
+    assert!(!groups.contains_key(&24));
 }

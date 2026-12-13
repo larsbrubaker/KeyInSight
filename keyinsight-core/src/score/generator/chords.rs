@@ -82,7 +82,9 @@ impl ExerciseGenerator {
         chords_placed: usize,
         rng: &mut impl Rng64,
     ) -> Option<ChordShape> {
-        if duration.units() < 2 || chords_placed >= Self::MAX_CHORDS_PER_EXERCISE {
+        if duration.units() < NoteDuration::UNITS_PER_QUARTER
+            || chords_placed >= Self::MAX_CHORDS_PER_EXERCISE
+        {
             return None;
         }
         let fits = |shape: &ChordShape| position as i32 - shape.depth() >= 0;

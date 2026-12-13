@@ -11,7 +11,7 @@ impl ExerciseGenerator {
     /// quarter rest. Rests never open the exercise, never appear in the
     /// last measure, and cap at one per measure.
     pub(super) fn make_rhythm(&self, rng: &mut impl Rng64) -> Vec<Option<NoteDuration>> {
-        let units_per_measure = self.config.beats_per_measure * 2;
+        let units_per_measure = self.config.beats_per_measure * NoteDuration::UNITS_PER_QUARTER;
         let mut rhythm: Vec<Option<NoteDuration>> = Vec::new();
         for measure in 0..self.config.measures {
             let is_last = measure == self.config.measures - 1;
@@ -19,33 +19,33 @@ impl ExerciseGenerator {
             let mut rest_used = false;
             while remaining > 0 {
                 // Cadence: close the final measure's last 2 beats with a half.
-                if is_last && remaining == 4 {
+                if is_last && remaining == NoteDuration::Half.units() {
                     rhythm.push(Some(NoteDuration::Half));
                     remaining = 0;
                     continue;
                 }
                 // (tokens, weight); an empty token slot means a rest.
                 let mut choices: Vec<(Vec<Option<NoteDuration>>, i32)> = Vec::new();
-                if remaining >= 2 {
+                if remaining >= NoteDuration::Quarter.units() {
                     choices.push((vec![Some(NoteDuration::Quarter)], 6));
                 }
-                if remaining >= 4 {
+                if remaining >= NoteDuration::Half.units() {
                     choices.push((vec![Some(NoteDuration::Half)], 3));
                 }
-                if remaining >= 8 {
+                if remaining >= NoteDuration::Whole.units() {
                     choices.push((vec![Some(NoteDuration::Whole)], 1));
                 }
-                if self.config.rhythm_level >= 1 && remaining >= 6 {
+                if self.config.rhythm_level >= 1 && remaining >= NoteDuration::DottedHalf.units() {
                     choices.push((vec![Some(NoteDuration::DottedHalf)], 2));
                 }
-                if self.config.rhythm_level >= 2 && remaining >= 2 {
+                if self.config.rhythm_level >= 2 && remaining >= NoteDuration::Quarter.units() {
                     choices.push((
                         vec![Some(NoteDuration::Eighth), Some(NoteDuration::Eighth)],
                         3,
                     ));
                 }
                 if self.config.rhythm_level >= 3
-                    && remaining >= 2
+                    && remaining >= NoteDuration::Quarter.units()
                     && !rest_used
                     && !is_last
                     && !rhythm.is_empty()
@@ -62,7 +62,9 @@ impl ExerciseGenerator {
                         }
                         for token in tokens {
                             rhythm.push(*token);
-                            remaining -= token.map(|d| d.units()).unwrap_or(2);
+                            remaining -= token
+                                .map(|d| d.units())
+                                .unwrap_or(NoteDuration::UNITS_PER_QUARTER);
                         }
                         break;
                     }

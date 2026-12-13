@@ -86,7 +86,7 @@ fn unlocked_chord_shapes_produce_dyads_from_the_active_set() {
         }
         // Chords never land on eighths.
         for note in ex.sounded_notes().iter().filter(|n| n.chord_with_previous) {
-            assert!(note.duration.units() >= 2);
+            assert!(note.duration.units() >= 12);
         }
         // Measures stay exactly full.
         for measure in ex.measures() {

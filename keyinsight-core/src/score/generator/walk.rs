@@ -132,12 +132,12 @@ impl ExerciseGenerator {
         if self.config.hands != Hands::Both {
             return result;
         }
-        let units_per_measure = self.config.beats_per_measure * 2;
+        let units_per_measure = self.config.beats_per_measure * NoteDuration::UNITS_PER_QUARTER;
         let mut units = 0;
         let mut sounded_index = 0usize;
         for duration in rhythm {
             let Some(duration) = duration else {
-                units += 2; // quarter rest
+                units += NoteDuration::UNITS_PER_QUARTER; // quarter rest
                 continue;
             };
             if units % units_per_measure == 0 {

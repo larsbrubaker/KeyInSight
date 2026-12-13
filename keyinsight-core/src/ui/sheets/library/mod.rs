@@ -1,7 +1,7 @@
 //! The repertoire Library sheet — `UI/LibrarySheet.swift` as a 700×560
 //! modal: bundled pieces grouped one row per song (one- and two-hand
 //! editions share the row as separate Play buttons), live title search,
-//! hands filter, sort picker, per-song play stats, and MusicXML import on
+//! hands filter, sort picker, per-song play stats, and PDF / MusicXML import on
 //! platforms that provide a file picker.
 //!
 //! The list logic (grouping, search, sort, titles) is pure and lives in
@@ -92,11 +92,19 @@ pub fn build_library_sheet(
 ) -> Box<dyn Widget> {
     let visible = Rc::clone(&cells.show_library);
     let import_error: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
+    let busy = Rc::new(Cell::new(false));
     let filter = Rc::new(Filter::new(Rc::clone(&cells.library_generation)));
     let all_songs: Rc<Vec<SongEntry>> = Rc::new(model::all_songs(&RepertoireLibrary::bundled()));
 
     let mut column = FlexColumn::new().with_gap(0.0);
-    column = column.add(Box::new(header(engine, fonts, &visible, platform, &import_error)));
+    column = column.add(Box::new(header(
+        engine,
+        fonts,
+        &visible,
+        platform,
+        &import_error,
+        &busy,
+    )));
     column = column.add(Box::new(filter_bar(fonts, &filter)));
 
     // Import error line (visible while non-empty; the specific reason
@@ -105,10 +113,13 @@ pub fn build_library_sheet(
         let watch = Rc::clone(&import_error);
         let has_error = watch_cell(move || !watch.borrow().is_empty());
         let text = Rc::clone(&import_error);
+        let reading = Rc::clone(&busy);
         let error_rows = InfoRows::new(fonts, move || {
             let error = text.borrow();
             if error.is_empty() {
                 Vec::new()
+            } else if reading.get() {
+                vec![InfoRow::text(error.clone(), size::CALLOUT)]
             } else {
                 vec![InfoRow::text(error.clone(), size::CALLOUT)
                     .with_icon(icon::WARNING)
@@ -190,19 +201,64 @@ fn header(
     visible: &Rc<Cell<bool>>,
     platform: &SharedPlatform,
     import_error: &Rc<RefCell<String>>,
+    busy: &Rc<Cell<bool>>,
 ) -> FlexRow {
     let mut header = FlexRow::new().with_gap(8.0).with_padding(14.0);
     header = header.add(Box::new(
         Label::new("Library", Arc::clone(&fonts.bold)).with_font_size(size::TITLE2),
     ));
     header = header.add_flex(Box::new(crate::ui::hspacer()), 1.0);
+    if platform.supports_pdf_import() {
+        let picker = Rc::clone(platform);
+        let engine = Rc::clone(engine);
+        let visible = Rc::clone(visible);
+        let status = Rc::clone(import_error);
+        let reading = Rc::clone(busy);
+        let disabled = Rc::clone(busy);
+        header = header.add(Box::new(
+            Button::new("Import PDF…", Arc::clone(&fonts.regular))
+                .with_subtle()
+                .with_active_fn(|| false)
+                .with_enabled_fn(move || !disabled.get())
+                .on_click(move || {
+                    let engine = Rc::clone(&engine);
+                    let visible = Rc::clone(&visible);
+                    let message = Rc::clone(&status);
+                    let pending = Rc::clone(&reading);
+                    let selected = picker.open_pdf(Box::new(move |result| {
+                        pending.set(false);
+                        message.borrow_mut().clear();
+                        match result {
+                            Ok(piece) if visible.get() => {
+                                engine.borrow_mut().start_piece(piece);
+                                visible.set(false);
+                            }
+                            Ok(_) => {}
+                            Err(error) => *message.borrow_mut() = error,
+                        }
+                        agg_gui::animation::request_draw();
+                    }));
+                    *status.borrow_mut() = match selected {
+                        Ok(Some(name)) => {
+                            reading.set(true);
+                            format!("Reading {name}…")
+                        }
+                        Ok(None) => String::new(),
+                        Err(error) => error,
+                    };
+                    agg_gui::animation::request_draw();
+                }),
+        ));
+    }
     if platform.supports_musicxml_import() {
+        let disabled = Rc::clone(busy);
         let import_engine = Rc::clone(engine);
         let import_visible = Rc::clone(visible);
         let import_platform = Rc::clone(platform);
         let error = Rc::clone(import_error);
         header = header.add(Box::new(
             Button::new("Import MusicXML…", Arc::clone(&fonts.regular))
+                .with_enabled_fn(move || !disabled.get())
                 .with_subtle()
                 .with_active_fn(|| false)
                 .on_click(move || {

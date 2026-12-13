@@ -470,3 +470,26 @@ fn interval_entries_label_the_whole_ladder() {
     assert!(labels.contains(&"octave ↓"));
     assert!(labels.contains(&"2nd ↑"));
 }
+
+#[test]
+fn triplet_onsets_deep_into_the_piece_bind_to_a_rounded_timemap() {
+    use crate::score::{Exercise, MusicXmlEncoder, NoteDuration::*, ScoreNote};
+    let (mut engine, _) = engine();
+    let mut notes = vec![ScoreNote::note(72, Whole); 3];
+    for beat in 0..4 {
+        for offset in [0, 2, 4] {
+            notes.push(ScoreNote::note(60 + beat * 2 + offset, TripletEighth));
+        }
+    }
+    let exercise = Exercise::new(notes, 4);
+    let mut rendered = engine
+        .renderer
+        .borrow_mut()
+        .render(&MusicXmlEncoder::encode(&exercise))
+        .unwrap();
+    for (stamp, _) in &mut rendered.note_groups {
+        *stamp = (*stamp * 1e12).round() / 1e12;
+    }
+    assert!(engine.bind_rendered(&exercise, &rendered));
+    assert_eq!(engine.events.len(), 15);
+}

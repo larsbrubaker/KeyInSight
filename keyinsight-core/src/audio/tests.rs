@@ -178,7 +178,7 @@ fn header_and_tempo_and_end_of_track() {
 #[test]
 fn note_events_and_rest_gaps() {
     // C4 quarter, quarter rest, D4 quarter → D4's note-on lands at tick 960
-    // (240 ticks/unit × 4 units in).
+    // (40 ticks/unit × 24 units in).
     let exercise = Exercise::new(
         vec![
             ScoreNote::note(60, NoteDuration::Quarter),
@@ -230,7 +230,7 @@ fn durations_and_start_times() {
         ],
         4,
     );
-    // 8 units total at 60 BPM: 0.5 s per unit → 4 s.
+    // 48 units total at 60 BPM: 12 units per second → 4 s.
     assert!((MidiFileEncoder::duration(&exercise, 60.0) - 4.0).abs() < 1e-9);
     let starts = MidiFileEncoder::sounded_note_start_seconds(&exercise, 60.0);
     assert_eq!(starts.len(), 2);
@@ -283,7 +283,7 @@ fn smf_parse_round_trips_the_encoder() {
         assert_eq!(note.midi, midi);
         let expected_duration = units * unit * MidiFileEncoder::GATE_RATIO;
         // Tick + tempo-microsecond quantization: within one MIDI tick.
-        let tick = unit / MidiFileEncoder::TICKS_PER_UNIT as f64;
+        let tick = (60.0 / bpm) / MidiFileEncoder::TICKS_PER_QUARTER as f64;
         assert!(
             (note.duration_seconds - expected_duration).abs() < tick,
             "gate-shortened duration for midi {midi}: {} vs {expected_duration}",

@@ -281,7 +281,7 @@ fn start_units_skip_rests() {
         ],
         4,
     );
-    assert_eq!(exercise.sounded_note_start_units(), [0, 4, 5, 6]);
+    assert_eq!(exercise.sounded_note_start_units(), [0, 24, 30, 36]);
     assert_eq!(exercise.sounded_notes().len(), 4);
     let expected: Vec<HashSet<u8>> = [[60], [62], [64], [65]]
         .iter()

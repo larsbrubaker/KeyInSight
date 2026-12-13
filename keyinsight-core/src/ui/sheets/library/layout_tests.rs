@@ -22,9 +22,16 @@ use crate::ui::sheets::layout_test_support::{
 };
 use crate::ui::side_panel::{open_cell, test_engine, SidePanelCells};
 
-/// The headless platform: no storage, no audio, no file picker.
+/// Exercise the desktop header with both import buttons.
 struct TestPlatform;
-impl KeyInSightPlatform for TestPlatform {}
+impl KeyInSightPlatform for TestPlatform {
+    fn supports_pdf_import(&self) -> bool {
+        true
+    }
+    fn supports_musicxml_import(&self) -> bool {
+        true
+    }
+}
 
 /// Build the sheet, open it exactly as `KeyInSightHandles::open_library`
 /// does (bump the generation, then set the visibility cell), and lay it

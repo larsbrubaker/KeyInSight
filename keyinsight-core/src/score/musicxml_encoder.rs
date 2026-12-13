@@ -1,14 +1,14 @@
 //! Encodes the internal score model to MusicXML (round-trips through the
 //! importer; feeds notation tooling and export).
 //! Subset: single part, treble / bass-only / grand staff, key signatures,
-//! one meter, rests, dotted values, eighths, chords, ties, encoded system
+//! one meter, rests, dotted values, 16ths, triplets, chords, ties, encoded system
 //! breaks.
 //!
 //! Ports `Score/MusicXMLEncoder.swift`, preserving the exact output shape
 //! (whitespace included) so encoder tests can pin strings.
 
 use crate::core::PitchSpelling;
-use crate::score::{Exercise, ScoreNote, Staff, TieRole};
+use crate::score::{Exercise, NoteDuration, ScoreNote, Staff, TieRole};
 
 pub struct MusicXmlEncoder;
 
@@ -16,8 +16,8 @@ const SHARP_ORDER: [&str; 7] = ["F", "C", "G", "D", "A", "E", "B"];
 const FLAT_ORDER: [&str; 7] = ["B", "E", "A", "D", "G", "C", "F"];
 
 impl MusicXmlEncoder {
-    /// divisions = eighth-note units per quarter.
-    pub const DIVISIONS: i32 = 2;
+    /// divisions = grid units per quarter.
+    pub const DIVISIONS: i32 = NoteDuration::UNITS_PER_QUARTER;
 
     pub fn encode(exercise: &Exercise) -> String {
         Self::encode_with_breaks(exercise, None)
@@ -81,8 +81,15 @@ impl MusicXmlEncoder {
             if bass_only {
                 // The bass voice IS the score: written as the sole voice on
                 // the single staff, no <backup>.
-                for note in bass_measures.get(i).unwrap_or(&empty) {
-                    notes += &note_xml(note, exercise.fifths, false, 1, bass_ties[bass_index]);
+                for (note, bracket) in with_tuplets(bass_measures.get(i).unwrap_or(&empty)) {
+                    notes += &note_xml(
+                        note,
+                        exercise.fifths,
+                        false,
+                        1,
+                        bass_ties[bass_index],
+                        bracket,
+                    );
                     bass_index += 1;
                 }
                 measures_xml += &format!(
@@ -97,13 +104,14 @@ impl MusicXmlEncoder {
                 continue;
             }
             let treble = treble_measures.get(i).unwrap_or(&empty);
-            for note in treble {
+            for (note, bracket) in with_tuplets(treble) {
                 notes += &note_xml(
                     note,
                     exercise.fifths,
                     grand_staff,
                     1,
                     treble_ties[treble_index],
+                    bracket,
                 );
                 treble_index += 1;
             }
@@ -116,10 +124,11 @@ impl MusicXmlEncoder {
                         .filter(|n| !n.chord_with_previous)
                         .map(|n| n.duration.units())
                         .sum();
-                    notes +=
-                        &format!("
-      <backup><duration>{treble_units}</duration></backup>");
-                    for note in bass {
+                    notes += &format!(
+                        "
+      <backup><duration>{treble_units}</duration></backup>"
+                    );
+                    for (note, bracket) in with_tuplets(bass) {
                         let routed = ScoreNote {
                             midi: note.midi,
                             duration: note.duration,
@@ -133,6 +142,7 @@ impl MusicXmlEncoder {
                             grand_staff,
                             2,
                             bass_ties[bass_index],
+                            bracket,
                         );
                         bass_index += 1;
                     }
@@ -170,8 +180,56 @@ impl MusicXmlEncoder {
     }
 }
 
-fn note_xml(note: &ScoreNote, fifths: i32, grand_staff: bool, voice: i32, tie: TieRole) -> String {
-    let dot = if note.duration.is_dotted() { "<dot/>" } else { "" };
+/// Only anchors advance time. Close a bracket at a plain subdivision
+/// (six units), or at the last anchor of an incomplete run.
+fn with_tuplets(notes: &[ScoreNote]) -> impl Iterator<Item = (&ScoreNote, String)> {
+    let mut marks = vec![String::new(); notes.len()];
+    let mut last = None;
+    let mut units = 0;
+    for (i, note) in notes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| !n.chord_with_previous)
+    {
+        if note.duration.is_triplet() {
+            if last.is_none() {
+                marks[i].push_str(r#"<tuplet type="start"/>"#);
+                units = 0;
+            }
+            units += note.duration.units();
+            last = Some(i);
+            if units % 6 != 0 {
+                continue;
+            }
+        }
+        if let Some(end) = last.take() {
+            marks[end].push_str(r#"<tuplet type="stop"/>"#);
+        }
+    }
+    if let Some(end) = last {
+        marks[end].push_str(r#"<tuplet type="stop"/>"#);
+    }
+    notes.iter().zip(marks)
+}
+
+fn note_xml(
+    note: &ScoreNote,
+    fifths: i32,
+    grand_staff: bool,
+    voice: i32,
+    tie: TieRole,
+    bracket: String,
+) -> String {
+    let modification = if note.duration.is_triplet() {
+        "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>"
+    } else {
+        ""
+    };
+    let dot = if note.duration.is_dotted() {
+        "<dot/>"
+    } else {
+        ""
+    };
     let voice_xml = if grand_staff {
         format!("<voice>{voice}</voice>")
     } else {
@@ -187,8 +245,13 @@ fn note_xml(note: &ScoreNote, fifths: i32, grand_staff: bool, voice: i32, tie: T
         String::new()
     };
     let Some(midi) = note.midi else {
+        let marks = if bracket.is_empty() {
+            String::new()
+        } else {
+            format!("<notations>{bracket}</notations>")
+        };
         return format!(
-            "\n      <note>\n        <rest/>\n        <duration>{}</duration>\n        {}<type>{}</type>{}{}\n      </note>",
+            "\n      <note>\n        <rest/>\n        <duration>{}</duration>\n        {}<type>{}</type>{}{modification}{}{marks}\n      </note>",
             note.duration.units(),
             voice_xml,
             note.duration.music_xml_type(),
@@ -226,13 +289,14 @@ fn note_xml(note: &ScoreNote, fifths: i32, grand_staff: bool, voice: i32, tie: T
         tie_xml += "<tie type=\"start\"/>";
         tied_notation += "<tied type=\"start\"/>";
     }
+    tied_notation += &bracket;
     let notations = if tied_notation.is_empty() {
         String::new()
     } else {
         format!("<notations>{tied_notation}</notations>")
     };
     format!(
-        "\n      <note>\n        {}<pitch><step>{}</step>{}<octave>{}</octave></pitch>\n        <duration>{}</duration>{}\n        {}<type>{}</type>{}{}{}{}\n      </note>",
+        "\n      <note>\n        {}<pitch><step>{}</step>{}<octave>{}</octave></pitch>\n        <duration>{}</duration>{}\n        {}<type>{}</type>{}{}{modification}{}{}\n      </note>",
         chord,
         s.step,
         alter,

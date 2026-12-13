@@ -3,7 +3,7 @@
 //!
 //! Ports `Notation/NotationRenderer.swift`. Where the Swift renderer got
 //! SVG + a JSON timemap from C++ Verovio, this one holds the toolkit's
-//! layout directly; qstamps stay quarter-note based (units / 2) so the
+//! layout directly; qstamps stay quarter-note based (units / 12) so the
 //! session engine's onset binding matches the Swift math line for line.
 
 use verovio_rust::{Breaks, LayoutOptions, Toolkit};
@@ -112,7 +112,10 @@ impl NotationRenderer {
                 continue;
             }
             note_ids.extend(moment.note_ids.iter().cloned());
-            note_groups.push((moment.onset_units as f64 / 2.0, moment.note_ids.clone()));
+            note_groups.push((
+                moment.onset_units as f64 / crate::score::NoteDuration::UNITS_PER_QUARTER as f64,
+                moment.note_ids.clone(),
+            ));
         }
         Some(Rendered {
             note_ids,

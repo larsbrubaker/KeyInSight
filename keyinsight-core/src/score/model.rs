@@ -10,13 +10,17 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Durations measured in eighth-note units so every Phase 3 value (eighths,
-/// dotted notes) is an exact integer. String serialization keeps stored
-/// exercise specs readable and stable across refactors.
+/// Twelve units per quarter represent straight and triplet rhythms exactly.
+/// Serialized case names keep existing exercise specs compatible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum NoteDuration {
+    TripletSixteenth,
+    Sixteenth,
+    TripletEighth,
     Eighth,
+    TripletQuarter,
+    DottedEighth,
     Quarter,
     DottedQuarter,
     Half,
@@ -25,37 +29,58 @@ pub enum NoteDuration {
 }
 
 impl NoteDuration {
-    pub const ALL: [NoteDuration; 6] = [
-        NoteDuration::Eighth,
-        NoteDuration::Quarter,
-        NoteDuration::DottedQuarter,
-        NoteDuration::Half,
-        NoteDuration::DottedHalf,
-        NoteDuration::Whole,
+    pub const UNITS_PER_QUARTER: i32 = 12;
+    pub const ALL: [Self; 11] = [
+        Self::TripletSixteenth,
+        Self::Sixteenth,
+        Self::TripletEighth,
+        Self::Eighth,
+        Self::TripletQuarter,
+        Self::DottedEighth,
+        Self::Quarter,
+        Self::DottedQuarter,
+        Self::Half,
+        Self::DottedHalf,
+        Self::Whole,
     ];
 
-    /// Length in eighth-note units.
-    pub fn units(self) -> i32 {
+    pub const fn units(self) -> i32 {
         match self {
-            NoteDuration::Eighth => 1,
-            NoteDuration::Quarter => 2,
-            NoteDuration::DottedQuarter => 3,
-            NoteDuration::Half => 4,
-            NoteDuration::DottedHalf => 6,
-            NoteDuration::Whole => 8,
+            Self::TripletSixteenth => 2,
+            Self::Sixteenth => 3,
+            Self::TripletEighth => 4,
+            Self::Eighth => 6,
+            Self::TripletQuarter => 8,
+            Self::DottedEighth => 9,
+            Self::Quarter => 12,
+            Self::DottedQuarter => 18,
+            Self::Half => 24,
+            Self::DottedHalf => 36,
+            Self::Whole => 48,
         }
     }
 
+    pub fn is_triplet(self) -> bool {
+        matches!(
+            self,
+            Self::TripletSixteenth | Self::TripletEighth | Self::TripletQuarter
+        )
+    }
+
     pub fn is_dotted(self) -> bool {
-        matches!(self, NoteDuration::DottedQuarter | NoteDuration::DottedHalf)
+        matches!(
+            self,
+            Self::DottedEighth | Self::DottedQuarter | Self::DottedHalf
+        )
     }
 
     pub fn music_xml_type(self) -> &'static str {
         match self {
-            NoteDuration::Eighth => "eighth",
-            NoteDuration::Quarter | NoteDuration::DottedQuarter => "quarter",
-            NoteDuration::Half | NoteDuration::DottedHalf => "half",
-            NoteDuration::Whole => "whole",
+            Self::Sixteenth | Self::TripletSixteenth => "16th",
+            Self::Eighth | Self::TripletEighth | Self::DottedEighth => "eighth",
+            Self::Quarter | Self::TripletQuarter | Self::DottedQuarter => "quarter",
+            Self::Half | Self::DottedHalf => "half",
+            Self::Whole => "whole",
         }
     }
 }
@@ -230,7 +255,7 @@ impl Exercise {
     }
 
     pub fn units_per_measure(&self) -> i32 {
-        self.beats_per_measure * 2
+        self.beats_per_measure * NoteDuration::UNITS_PER_QUARTER
     }
 
     /// Treble-voice notes chunked into measures by accumulated units. Chord
@@ -448,7 +473,7 @@ impl Exercise {
         roles
     }
 
-    /// Target onset in eighth-units from the exercise start, per sounded
+    /// Target onset in grid units from the exercise start, per sounded
     /// note (treble voice). Chord members share their anchor's onset.
     pub fn sounded_note_start_units(&self) -> Vec<i32> {
         let mut starts: Vec<i32> = Vec::new();

@@ -581,7 +581,8 @@ impl SessionEngine {
         let Some(exercise) = &self.exercise else {
             return Vec::new();
         };
-        let unit_seconds = (60.0 / PLAYBACK_PREVIEW_BPM) / 2.0;
+        let unit_seconds =
+            (60.0 / PLAYBACK_PREVIEW_BPM) / crate::score::NoteDuration::UNITS_PER_QUARTER as f64;
         let mut sounding = Vec::new();
         for voice in [&exercise.notes, &exercise.bass_notes] {
             for span in crate::score::Exercise::voice_note_spans(voice) {

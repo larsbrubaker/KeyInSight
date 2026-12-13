@@ -58,9 +58,9 @@ fn encodes_well_formed_score() {
     assert_eq!(count_occurrences(&xml, "<note>"), 4);
     assert!(xml.contains("<step>C</step>"));
     assert!(xml.contains("<type>whole</type>"));
-    // Eighth-note divisions: a quarter spans 2 units.
-    assert!(xml.contains("<divisions>2</divisions>"));
-    assert!(xml.contains("<duration>2</duration>"));
+    // A quarter spans 12 units.
+    assert!(xml.contains("<divisions>12</divisions>"));
+    assert!(xml.contains("<duration>12</duration>"));
     // Attributes only on the first measure.
     assert_eq!(count_occurrences(&xml, "<attributes>"), 1);
     // Parses as XML (round-trips through our importer).
@@ -125,7 +125,7 @@ fn rests_and_dots_encode() {
     assert!(xml.contains("<rest/>"));
     assert!(xml.contains("<dot/>"));
     assert!(xml.contains("<type>eighth</type>"));
-    // The dotted half encodes as type "half" + dot, duration 6 units.
-    assert!(xml.contains("<duration>6</duration>"));
+    // The dotted half encodes as type "half" + dot, duration 36 units.
+    assert!(xml.contains("<duration>36</duration>"));
     assert!(crate::score::MusicXmlImporter::parse(xml.as_bytes(), "t").is_ok());
 }
