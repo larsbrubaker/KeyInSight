@@ -16,13 +16,13 @@ license = "MIT"
 repository = "https://github.com/larsbrubaker/KeyInSight"
 
 [workspace.dependencies]
-agg-gui = "0.8.2"
+agg-gui = "0.9.0"
 # The published wgpu renderer and native winit shell (extracted from the old
 # demo-wgpu / native_shell demo code — see agg-gui/docs/porting_update.md).
-agg-gui-wgpu = "0.10.1"
-agg-gui-shell = "0.10.1"
+agg-gui-wgpu = "0.11.0"
+agg-gui-shell = "0.11.0"
 # The browser shell (canvas + rAF loop + DOM input), WebGL2 only.
-agg-gui-web-shell = { version = "0.9.0", default-features = false, features = ["webgl"] }
+agg-gui-web-shell = { version = "0.10.0", default-features = false, features = ["webgl"] }
 # Music engraving (LGPL-3.0, its own repo — see docs/platform-substitutions.md).
 # Pinned git submodule at ./verovio-rust (its own repo for license separation).
 verovio-rust = { path = "verovio-rust" }
