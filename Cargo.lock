@@ -2623,7 +2623,7 @@ dependencies = [
 
 [[package]]
 name = "keyinsight-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "agg-gui",
  "oxisynth",
@@ -2636,7 +2636,7 @@ dependencies = [
 
 [[package]]
 name = "keyinsight-native"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "agg-gui",
  "agg-gui-shell",
@@ -2655,7 +2655,7 @@ dependencies = [
 
 [[package]]
 name = "keyinsight-wasm"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "agg-gui",
  "agg-gui-web-shell",
