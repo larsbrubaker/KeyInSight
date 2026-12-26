@@ -38,7 +38,8 @@ keeping the whole pipeline green from day one.
 cd demo
 bun install
 bun run dev      # local dev server (builds nothing Rust — run wasm-pack first)
-bun run build    # production bundle into demo/dist
+bun run build    # production bundle into demo/dist, licenses/ included
+bun run test     # the license step's tests
 ```
 
 ## CI / deployment
@@ -49,3 +50,9 @@ bun run build    # production bundle into demo/dist
   `tess2-rust` beside it (agg-gui's own path dependencies).
 - `.github/workflows/deploy-demo.yml` — on push to main: wasm-pack + vite
   build, deploy `demo/dist` to GitHub Pages.
+- `bun run build` ends with `demo/scripts/licenses.mjs`, which puts `licenses/*`, the
+  bundled fonts' licenses and a `SOURCE.txt` naming the commits built (this repo,
+  verovio-rust, agg-gui, agg-rust, tess2-rust) into `demo/dist/licenses/`, so any host that
+  serves the bundle serves what verovio-rust's LGPL asks for. The texts are listed by name in
+  the script. It stops the build if one is missing or it can't read a commit.
+- `demo/bun.lock` is committed; CI and other hosts install with `--frozen-lockfile`.

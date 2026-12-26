@@ -50,7 +50,7 @@ pub(crate) const SECTIONS: &[(&str, &[Block])] = &[
         &[
             Block::Term(
                 "Note-naming fluency",
-                "Seeing a notehead and knowing the key, cold. Built by retrieval practice until it's automatic; the Drill's shrinking timer is rate building — in learning science, \"fluency\" means accuracy plus speed.",
+                "Seeing a notehead and knowing the key, cold. Built by retrieval practice until it's automatic, which is what the Drill is for: one note after another, with no timer. In learning science, \"fluency\" means accuracy plus speed.",
             ),
             Block::Term(
                 "Intervallic reading",
@@ -91,7 +91,7 @@ pub(crate) const SECTIONS: &[(&str, &[Block])] = &[
             ),
             Block::Term(
                 "Drill",
-                "Note-naming fluency under time pressure (rate building).",
+                "Note-naming fluency: single notes, no timer, a streak to build, and missed notes that come back.",
             ),
             Block::Term(
                 "Survival",
@@ -114,7 +114,7 @@ pub(crate) const SECTIONS: &[(&str, &[Block])] = &[
     (
         "Third-party software",
         &[Block::Paragraph(
-            "Music engraving by verovio-rust, a Rust port of Verovio (the Verovio authors / RISM Digital Center), under the GNU LGPL-3.0-or-later: https://github.com/larsbrubaker/verovio-rust. Its license texts, verovio-COPYING.LESSER.txt (LGPL-3.0) and verovio-COPYING.txt (GPL-3.0), and verovio-NOTICE.txt (where the source is, and how to rebuild KeyInSight with a changed verovio-rust) are installed beside the KeyInSight program, in KeyInSight.app/Contents/Resources on macOS, and in the web version at https://larsbrubaker.github.io/KeyInSight/licenses/.",
+            "Music engraving by verovio-rust, a Rust port of Verovio (the Verovio authors / RISM Digital Center), under the GNU LGPL-3.0-or-later: https://github.com/larsbrubaker/verovio-rust. Its license texts, verovio-COPYING.LESSER.txt (LGPL-3.0) and verovio-COPYING.txt (GPL-3.0), and verovio-NOTICE.txt (where the source is, and how to rebuild KeyInSight with a changed verovio-rust) are installed beside the KeyInSight program, or in KeyInSight.app/Contents/Resources on macOS. The web version serves them in a licenses folder beside its page: add licenses/verovio-NOTICE.txt to the page's address.",
         )],
     ),
 ];
@@ -203,7 +203,36 @@ fn paragraph(fonts: &UiFonts, text: &str) -> Label {
 mod tests {
     use super::*;
 
-    /// The Swift copy is ported verbatim minus the inline-Markdown
+    /// More than one site hosts the web version, so the notice says where its licenses are
+    /// from the page the reader has open, not at one host's address.
+    #[test]
+    fn web_licenses_are_named_relative_to_the_page_not_one_host() {
+        let [Block::Paragraph(notice)] = SECTIONS[4].1 else {
+            panic!("the notice is one paragraph");
+        };
+        assert!(!notice.contains("github.io"), "{notice}");
+        assert!(notice.contains("licenses/verovio-NOTICE.txt"), "{notice}");
+    }
+
+    /// The Swift copy speaks of a shrinking timer, but the Drill never had one here: it is
+    /// endless single notes and a streak (`SessionEngine::start_drill`).
+    #[test]
+    fn the_drill_is_described_without_a_timer() {
+        let term = |section: usize, wanted: &str| {
+            SECTIONS[section].1.iter().find_map(|block| match block {
+                Block::Term(name, body) if *name == wanted => Some(*body),
+                _ => None,
+            })
+        };
+        for body in [term(1, "Note-naming fluency"), term(3, "Drill")] {
+            let body = body.expect("the term is there");
+            assert!(body.contains("no timer"), "{body}");
+            assert!(!body.contains("shrinking"), "{body}");
+            assert!(!body.contains("time pressure"), "{body}");
+        }
+    }
+
+    /// The Swift copy is ported verbatim but for the Drill's timer, and minus the inline-Markdown
     /// emphasis; no asterisks may survive and the section order is fixed.
     #[test]
     fn about_copy_is_plain_text_in_swift_order() {

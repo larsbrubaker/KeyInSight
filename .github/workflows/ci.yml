@@ -105,3 +105,13 @@ jobs:
             --target web \
             --out-dir ../demo/public/pkg \
             --no-typescript
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Bundle the demo, license texts and source commits included
+        working-directory: KeyInSight/demo
+        run: |
+          bun install --frozen-lockfile
+          bun run test
+          bun run build

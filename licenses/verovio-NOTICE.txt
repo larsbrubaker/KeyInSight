@@ -18,11 +18,11 @@ Corresponding source
   https://github.com/larsbrubaker/KeyInSight/releases: the complete source of that release of
   KeyInSight, verovio-rust included.
 - verovio-rust's own repository: https://github.com/larsbrubaker/verovio-rust
-- The web version (https://larsbrubaker.github.io/KeyInSight/) is built from the repository's
-  main branch. Its licenses/SOURCE.txt (on that site) names the commits it was built from:
-  KeyInSight's, which pins verovio-rust as a submodule, and the siblings' below. It builds from
-  them as below, with `wasm-pack build keyinsight-wasm` in place of `cargo build` (README.md,
-  "Building").
+- The web version is built from the same repository, wherever it is hosted
+  (https://larsbrubaker.github.io/KeyInSight/ is one place). SOURCE.txt, served beside this file,
+  names the commits it was built from: KeyInSight's, verovio-rust's (KeyInSight's submodule) and
+  the siblings' below. It builds from them as below, with `wasm-pack build keyinsight-wasm` in
+  place of `cargo build` (README.md, "Building").
 
 Rebuilding KeyInSight with a modified verovio-rust
 --------------------------------------------------

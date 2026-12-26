@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && bun scripts/licenses.mjs",
+    "test": "bun test",
     "preview": "vite preview",
     "wasm": "wasm-pack build ../keyinsight-wasm --target web --out-dir ../demo/public/pkg --no-typescript"
   },
