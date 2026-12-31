@@ -90,6 +90,10 @@ fn add_text(to: &mut String, raw: &[u8]) {
     }
 }
 
+/// How deep tags may stand inside one another; a score's go about ten deep. Reading a text and dropping
+/// the tree both go one call deeper for each level, so without a limit a file could overflow the stack.
+const MAX_LEVELS: usize = 100;
+
 /// Parse bytes into the root element (DTD/doctype and comments skipped).
 fn parse_document(data: &[u8]) -> Option<Element> {
     let mut reader = Reader::from_reader(data);
@@ -118,6 +122,9 @@ fn parse_document(data: &[u8]) -> Option<Element> {
         }
         match event {
             Ok(Event::Start(start)) => {
+                if stack.len() == MAX_LEVELS {
+                    return None;
+                }
                 let mut element = Element {
                     name: String::from_utf8_lossy(start.name().as_ref()).into_owned(),
                     ..Default::default()

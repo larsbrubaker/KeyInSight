@@ -1,10 +1,11 @@
 //! MusicXML files made to hang or fill the app that opens them. Each must be read in about the time
-//! any file of its size takes, and give what the same file without the trap gives.
+//! any file of its size takes, and give what the same file without the trap gives, or the importer's
+//! ordinary error.
 
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::score::MusicXmlImporter;
+use crate::score::{ImportError, MusicXmlImporter};
 
 const TRAPS: usize = 200_000;
 
@@ -68,4 +69,46 @@ fn escapes_in_a_title_are_resolved_or_the_text_left_out() {
         "one & two"
     );
     assert_eq!(title("rock & roll"), "none");
+}
+
+/// The piece with `levels` tags, one inside the other, where `at` stands in it.
+fn nested(at: &str, levels: usize) -> String {
+    let deep = format!("{at}{}x{}", "<a>".repeat(levels), "</a>".repeat(levels));
+    piece("").replacen(at, &deep, 1)
+}
+
+/// Reading a text and dropping the tree both go one call deeper for each level of tags, so a file with
+/// very many levels overflowed the stack, and that ends the whole app.
+#[test]
+fn a_file_with_very_many_levels_is_refused() {
+    for at in ["<score-partwise>", "<note>", "<step>"] {
+        let file = nested(at, TRAPS);
+        let imported = MusicXmlImporter::parse(file.as_bytes(), "t");
+        assert_eq!(imported, Err(ImportError::NotMusicXml), "in {at}");
+    }
+    let unclosed = "<score-partwise>".repeat(TRAPS);
+    assert_eq!(
+        MusicXmlImporter::parse(unclosed.as_bytes(), "t"),
+        Err(ImportError::NotMusicXml)
+    );
+}
+
+/// Far more levels than a score has (about ten) are no reason to refuse it.
+#[test]
+fn a_file_with_many_levels_is_read() {
+    let file = nested("<note>", 50);
+    let imported = MusicXmlImporter::parse(file.as_bytes(), "t");
+    assert!(imported.is_ok());
+    let plain = piece("");
+    assert_eq!(imported, MusicXmlImporter::parse(plain.as_bytes(), "t"));
+}
+
+/// The same limit holds for a score read from a PDF.
+#[test]
+fn a_recognized_score_with_very_many_levels_is_refused() {
+    let file = nested("<step>", TRAPS);
+    assert_eq!(
+        MusicXmlImporter::adapt_omr(file.as_bytes(), "t"),
+        Err(ImportError::NotMusicXml)
+    );
 }
