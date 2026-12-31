@@ -10,6 +10,7 @@
 
 mod omr;
 
+use quick_xml::escape::unescape;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
@@ -78,15 +79,44 @@ impl Element {
     }
 }
 
+/// Adds a stretch of text with its `&amp;`s and `&#38;`s resolved. One that isn't UTF-8, or names an
+/// entity XML doesn't have, is left out whole.
+fn add_text(to: &mut String, raw: &[u8]) {
+    if let Some(text) = std::str::from_utf8(raw)
+        .ok()
+        .and_then(|raw| unescape(raw).ok())
+    {
+        to.push_str(&text);
+    }
+}
+
 /// Parse bytes into the root element (DTD/doctype and comments skipped).
 fn parse_document(data: &[u8]) -> Option<Element> {
     let mut reader = Reader::from_reader(data);
-    reader.config_mut().trim_text(false);
+    // A bare `&` is the text's fault, not the file's: `add_text` drops that text and the rest is read.
+    reader.config_mut().allow_dangling_amp = true;
     let mut stack: Vec<Element> = Vec::new();
     let mut root: Option<Element> = None;
     let mut buf = Vec::new();
+    // Text up to the next tag or comment, as written: the reader hands out each `&...;` by itself.
+    let mut text: Vec<u8> = Vec::new();
     loop {
-        match reader.read_event_into(&mut buf) {
+        let event = reader.read_event_into(&mut buf);
+        match &event {
+            Ok(Event::Text(piece)) => text.extend_from_slice(piece),
+            Ok(Event::GeneralRef(name)) => {
+                text.push(b'&');
+                text.extend_from_slice(name);
+                text.push(b';');
+            }
+            _ => {
+                if let Some(current) = stack.last_mut() {
+                    add_text(&mut current.text, &text);
+                }
+                text.clear();
+            }
+        }
+        match event {
             Ok(Event::Start(start)) => {
                 let mut element = Element {
                     name: String::from_utf8_lossy(start.name().as_ref()).into_owned(),
@@ -123,13 +153,6 @@ fn parse_document(data: &[u8]) -> Option<Element> {
                     None => {
                         root = Some(element);
                         break;
-                    }
-                }
-            }
-            Ok(Event::Text(text)) => {
-                if let Some(current) = stack.last_mut() {
-                    if let Ok(unescaped) = text.unescape() {
-                        current.text.push_str(&unescaped);
                     }
                 }
             }
