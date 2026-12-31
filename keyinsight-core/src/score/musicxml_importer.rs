@@ -172,6 +172,10 @@ fn parse_document(data: &[u8]) -> Option<Element> {
     root
 }
 
+/// As many notes as there are in MIDI. The notes of neighboring chords are spaced one against another,
+/// so without a limit two of very many would take minutes to draw.
+const MAX_CHORD: usize = 128;
+
 pub struct MusicXmlImporter;
 
 impl MusicXmlImporter {
@@ -200,6 +204,8 @@ impl MusicXmlImporter {
         let mut staves = 1;
         let mut treble_notes: Vec<ScoreNote> = Vec::new();
         let mut bass_notes: Vec<ScoreNote> = Vec::new();
+        // How many notes the last chord of each voice has.
+        let mut chord_sizes = [0usize; 2];
         let measures: Vec<&Element> = part.elements("measure").collect();
         if measures.is_empty() {
             return Err(ImportError::NotMusicXml);
@@ -208,6 +214,9 @@ impl MusicXmlImporter {
         for (measure_index, measure) in measures.iter().enumerate() {
             if let Some(attributes) = measure.first("attributes") {
                 if let Some(d) = int_value(attributes, "divisions") {
+                    if d < 1 {
+                        return Err(ImportError::Unsupported("invalid divisions".into()));
+                    }
                     divisions = d;
                 }
                 if let Some(s) = int_value(attributes, "staves") {
@@ -233,6 +242,9 @@ impl MusicXmlImporter {
                         ));
                     }
                     beats_per_measure = int_value(time, "beats").unwrap_or(4);
+                    if !(1..=64).contains(&beats_per_measure) {
+                        return Err(ImportError::Unsupported("invalid measure length".into()));
+                    }
                 }
                 for clef in attributes.elements("clef") {
                     let sign = clef.first("sign").map(|s| s.string_value());
@@ -262,6 +274,17 @@ impl MusicXmlImporter {
             let mut bass_units = 0;
             for note_element in measure.elements("note") {
                 let (note, staff_number) = parse_note(note_element, divisions)?;
+                let chord_size = &mut chord_sizes[usize::from(staff_number == 2)];
+                *chord_size = if note.chord_with_previous {
+                    *chord_size + 1
+                } else {
+                    1
+                };
+                if *chord_size > MAX_CHORD {
+                    return Err(ImportError::Unsupported(format!(
+                        "chords of more than {MAX_CHORD} notes"
+                    )));
+                }
                 // Staff 2 (or an explicit staff element) routes to the bass
                 // voice; one voice per staff.
                 if staff_number == 2 {
@@ -370,8 +393,8 @@ fn parse_note(element: &Element, divisions: i32) -> Result<(ScoreNote, i32), Imp
     if !(-1..=1).contains(&alter) {
         return Err(ImportError::Unsupported("double accidentals".into()));
     }
-    let semitones = [0, 2, 4, 5, 7, 9, 11][step_index] + alter;
-    let midi = (octave + 1) * 12 + semitones;
+    let semitones = [0, 2, 4, 5, 7, 9, 11][step_index] + i64::from(alter);
+    let midi = (i64::from(octave) + 1) * 12 + semitones;
     if !(0..=127).contains(&midi) {
         return Err(ImportError::Unsupported("out-of-range pitch".into()));
     }

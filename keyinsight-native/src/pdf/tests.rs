@@ -107,14 +107,14 @@ fn a_score_too_large_to_read_is_refused() {
     zip.start_file("score.xml", zip::write::SimpleFileOptions::default())
         .unwrap();
     let megabyte = vec![b' '; 1024 * 1024];
-    for _ in 0..65 {
+    for _ in 0..17 {
         zip.write_all(&megabyte).unwrap();
     }
     zip.finish().unwrap();
     let refused = |path| read_score(path).map(|data| data.len()).unwrap_err();
-    assert_eq!(refused(&path).to_string(), "MusicXML exceeds 64 MB");
+    assert_eq!(refused(&path).to_string(), "MusicXML exceeds 16 MB");
 
-    let real = (65 * 1024 * 1024_u32).to_le_bytes();
+    let real = (17 * 1024 * 1024_u32).to_le_bytes();
     let mut archive = fs::read(&path).unwrap();
     let mut changed = 0;
     for at in 0..archive.len() - 4 {

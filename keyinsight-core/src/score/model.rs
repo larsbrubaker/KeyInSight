@@ -356,13 +356,39 @@ impl Exercise {
             .collect()
     }
 
-    /// Measure index per match event (accuracy heatmaps).
+    /// The measure each onset of a voice falls in, as [`Self::measures_of`] divides the voice.
+    /// Dividing the onset by the measure's length gives another one once the score changes meter,
+    /// since only its last meter is kept.
+    fn onset_measures(&self, voice: &[ScoreNote]) -> HashMap<i32, usize> {
+        let mut result = HashMap::new();
+        let mut units = 0;
+        let mut start = 0;
+        let measures = Self::measures_of(voice, self.units_per_measure());
+        for (index, measure) in measures.iter().enumerate() {
+            for note in measure {
+                if !note.chord_with_previous {
+                    start = units;
+                    units += note.duration.units();
+                }
+                result.entry(start).or_insert(index);
+            }
+        }
+        result
+    }
+
+    /// Measure index per match event (accuracy heatmaps), below [`Self::measure_count`]. An event in
+    /// both voices is in the treble's measure, should they differ.
     pub fn event_measure_indices(&self) -> Vec<usize> {
-        let upm = self.units_per_measure();
-        self.match_events()
-            .iter()
-            .map(|e| (e.start_units / upm) as usize)
-            .collect()
+        let mut result = BTreeMap::new();
+        for voice in [&self.notes, &self.bass_notes] {
+            let measures = self.onset_measures(voice);
+            for span in Self::voice_note_spans(voice) {
+                result
+                    .entry(span.start_units)
+                    .or_insert(measures[&span.start_units]);
+            }
+        }
+        result.into_values().collect()
     }
 
     /// Spans per PLAYED note of a voice, in document order. Chord members
@@ -495,10 +521,10 @@ impl Exercise {
 
     /// Measure index per sounded note (for per-measure accuracy heatmaps).
     pub fn sounded_note_measure_indices(&self) -> Vec<usize> {
-        let upm = self.units_per_measure();
+        let measures = self.onset_measures(&self.notes);
         self.sounded_note_start_units()
             .iter()
-            .map(|&u| (u / upm) as usize)
+            .map(|start| measures[start])
             .collect()
     }
 }

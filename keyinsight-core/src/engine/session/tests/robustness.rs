@@ -5,7 +5,7 @@
 use super::{engine, note_on, play_through};
 use crate::engine::session::{Phase, LATENCY_OUTLIER_MS};
 use crate::engine::InputStormDetector;
-use crate::score::{Exercise, NoteDuration, ScoreNote, Staff};
+use crate::score::{Exercise, NoteDuration, RepertoirePiece, ScoreNote, Staff};
 
 fn total_attempts(engine: &super::SessionEngine) -> i64 {
     engine
@@ -209,4 +209,29 @@ fn a_wrong_note_resets_the_rhythm_clean_streak() {
         engine.db.as_ref().unwrap().setting("rhythm_clean_streak").as_deref(),
         Some("0")
     );
+}
+
+/// Eight measures of 4/4 and a last one of 3/4: the score keeps the last meter, and a wrong note late in
+/// the piece was counted in a measure past the end, which ended the app.
+#[test]
+fn a_wrong_note_after_a_meter_change_counts_in_its_own_measure() {
+    let (mut engine, time) = engine();
+    let mut notes: Vec<ScoreNote> = (0..8)
+        .map(|i| ScoreNote::note(60 + 2 * (i % 2), NoteDuration::Whole))
+        .collect();
+    notes.push(ScoreNote::note(60, NoteDuration::DottedHalf));
+    engine.start_piece(RepertoirePiece {
+        slug: "import:meter-change".into(),
+        title: "Meter change".into(),
+        exercise: Exercise::new(notes, 3),
+    });
+    for _ in 0..9 {
+        let expected = engine.current_expected_midi().unwrap();
+        for midi in [expected + 1, expected] {
+            *time.borrow_mut() += 1.0;
+            let at = *time.borrow();
+            engine.handle(note_on(midi, at));
+        }
+    }
+    assert_eq!(engine.errors_by_measure, [1; 9]);
 }

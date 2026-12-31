@@ -62,13 +62,14 @@ fn app_data_dir() -> Option<PathBuf> {
     Some(base.join("KeyInSight"))
 }
 
-/// Reads a score whole, or fails on one far larger than any score is, before it fills the memory.
+/// Reads a score whole, or fails on one far larger than any score is, before it fills the memory. The
+/// largest that comes with the app is 40 KB; reading one can take sixty times its size in memory.
 fn read_musicxml(score: impl Read) -> std::io::Result<Vec<u8>> {
-    const MAX_BYTES: u64 = 64 * 1024 * 1024;
+    const MAX_BYTES: u64 = 16 * 1024 * 1024;
     let mut data = Vec::new();
     score.take(MAX_BYTES + 1).read_to_end(&mut data)?;
     if data.len() as u64 > MAX_BYTES {
-        return Err(std::io::Error::other("MusicXML exceeds 64 MB"));
+        return Err(std::io::Error::other("MusicXML exceeds 16 MB"));
     }
     Ok(data)
 }

@@ -2,7 +2,7 @@
 //! (PitchSpellingTests + MusicXMLEncoderTests).
 
 use crate::core::PitchSpelling;
-use crate::score::{Exercise, MusicXmlEncoder, NoteDuration, ScoreNote};
+use crate::score::{Exercise, MusicXmlEncoder, NoteDuration, ScoreNote, Staff};
 
 fn count_occurrences(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
@@ -23,7 +23,10 @@ fn spelling() {
 fn diatonic_index_is_one_per_staff_position() {
     // C4 D4 E4 F4 G4 A4 B4 C5 are consecutive staff positions.
     let whites: [u8; 8] = [60, 62, 64, 65, 67, 69, 71, 72];
-    let indices: Vec<i32> = whites.iter().map(|&m| PitchSpelling::diatonic_index(m)).collect();
+    let indices: Vec<i32> = whites
+        .iter()
+        .map(|&m| PitchSpelling::diatonic_index(m))
+        .collect();
     for pair in indices.windows(2) {
         assert_eq!(pair[1] - pair[0], 1);
     }
@@ -128,4 +131,34 @@ fn rests_and_dots_encode() {
     // The dotted half encodes as type "half" + dot, duration 36 units.
     assert!(xml.contains("<duration>36</duration>"));
     assert!(crate::score::MusicXmlImporter::parse(xml.as_bytes(), "t").is_ok());
+}
+
+/// Eight measures of 4/4 and one of 3/4. The score keeps one meter, its last, and `measures` counts
+/// afresh from each barline it draws, so an event's onset divided by the measure's length runs ahead.
+#[test]
+fn a_meter_change_keeps_every_event_in_the_measure_it_is_drawn_in() {
+    let mut notes = vec![ScoreNote::note(60, NoteDuration::Whole); 8];
+    notes.push(ScoreNote::note(62, NoteDuration::DottedHalf));
+    let one = Exercise::new(notes, 3);
+    assert_eq!(one.measure_count(), 9);
+    assert_eq!(one.event_measure_indices(), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(
+        one.sounded_note_measure_indices(),
+        [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    );
+
+    // Under them the bass, whose shorter notes divide into other measures.
+    let bass = ScoreNote::note(48, NoteDuration::Quarter).with_staff(Staff::Bass);
+    let two = one.with_bass(vec![bass; 35]);
+    let indices = two.event_measure_indices();
+    assert_eq!(indices.len(), two.match_events().len());
+    assert!(indices.iter().all(|measure| *measure < two.measure_count()));
+    for (event, measure) in two.match_events().iter().zip(indices) {
+        let drawn_in = if event.staves[0] == Staff::Treble {
+            event.start_units / 48
+        } else {
+            event.start_units / 36
+        };
+        assert_eq!(measure as i32, drawn_in, "at {}", event.start_units);
+    }
 }
