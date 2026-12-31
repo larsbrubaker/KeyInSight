@@ -27,7 +27,7 @@ keepawake = "0.6"
 midir = "0.10"
 # Panic reports to the MatterHackers CrashReporter, with the user's consent; the release
 # workflow compiles the ingest key in (CRASH_REPORTER_KEY), so other builds never send.
-crash-report = { version = "0.2", features = ["agg-gui"] }
+crash-report = { version = "0.4", features = ["agg-gui"] }
 hayro = "0.6"
 tempfile = "3"
 tiff = "0.11"
