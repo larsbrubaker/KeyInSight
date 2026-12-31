@@ -96,3 +96,34 @@ cp "$(dirname "$0")/fixture.mxl" "$4/test.mxl"
     convert(&pdf, &command).unwrap();
     assert_eq!(fs::read_to_string(cache).unwrap(), "existing");
 }
+
+/// A small archive can hold a score that would fill the memory, and the size it gives for that score is
+/// only what its writer says, so both a true size and a false one have to be refused.
+#[test]
+fn a_score_too_large_to_read_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("lying.mxl");
+    let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());
+    zip.start_file("score.xml", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    let megabyte = vec![b' '; 1024 * 1024];
+    for _ in 0..65 {
+        zip.write_all(&megabyte).unwrap();
+    }
+    zip.finish().unwrap();
+    let refused = |path| read_score(path).map(|data| data.len()).unwrap_err();
+    assert_eq!(refused(&path).to_string(), "MusicXML exceeds 64 MB");
+
+    let real = (65 * 1024 * 1024_u32).to_le_bytes();
+    let mut archive = fs::read(&path).unwrap();
+    let mut changed = 0;
+    for at in 0..archive.len() - 4 {
+        if archive[at..at + 4] == real {
+            archive[at..at + 4].copy_from_slice(&100_u32.to_le_bytes());
+            changed += 1;
+        }
+    }
+    assert_eq!(changed, 2, "the file's own header and the directory's");
+    fs::write(&path, archive).unwrap();
+    refused(&path);
+}

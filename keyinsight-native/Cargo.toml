@@ -31,7 +31,7 @@ crash-report = { version = "0.2", features = ["agg-gui"] }
 hayro = "0.6"
 tempfile = "3"
 tiff = "0.11"
-zip = { version = "2.4", default-features = false, features = ["deflate"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 pdf-writer = "0.15"

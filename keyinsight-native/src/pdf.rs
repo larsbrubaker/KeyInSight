@@ -2,7 +2,7 @@
 use hayro::{hayro_syntax::Pdf, RenderCache, RenderSettings};
 use keyinsight_core::score::{ImportedPiece, MusicXmlEncoder, MusicXmlImporter};
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use tiff::encoder::{colortype::Gray8, Compression, TiffEncoder};
@@ -118,19 +118,15 @@ fn read_score(path: &Path) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let mut archive = zip::ZipArchive::new(File::open(path)?)?;
     let name = archive
         .file_names()
+        .flatten()
         .find(|name| {
             !name.starts_with("META-INF/")
                 && (name.ends_with(".xml") || name.ends_with(".musicxml"))
         })
         .ok_or("No score in compressed MusicXML")?
-        .to_owned();
-    let mut data = Vec::new();
-    let mut file = archive.by_name(&name)?;
-    if file.size() > 64 * 1024 * 1024 {
-        return Err("MusicXML exceeds 64 MB".into());
-    }
-    file.read_to_end(&mut data)?;
-    Ok(data)
+        .into_owned();
+    let file = archive.by_name(&name)?;
+    Ok(super::read_musicxml(file)?)
 }
 
 pub fn convert(pdf: &Path, program: &Path) -> Result<ImportedPiece, String> {

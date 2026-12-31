@@ -9,8 +9,8 @@ default-members = ["keyinsight-core", "keyinsight-native"]
 version = "0.1.2"
 edition = "2021"
 # agg-gui and agg-rust require 1.88 (wgpu 29, via agg-gui-wgpu / agg-gui-shell,
-# requires 1.87).
-rust-version = "1.88"
+# requires 1.87); zip 9.8 and newer require 1.89.
+rust-version = "1.89"
 authors = ["Lars Brubaker <larsbrubaker@matterhackers.com>"]
 license = "MIT"
 repository = "https://github.com/larsbrubaker/KeyInSight"
