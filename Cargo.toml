@@ -6,7 +6,7 @@ exclude = ["verovio-rust"]
 default-members = ["keyinsight-core", "keyinsight-native"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 # agg-gui and agg-rust require 1.88 (wgpu 29, via agg-gui-wgpu / agg-gui-shell,
 # requires 1.87); zip 9.8 and newer require 1.89.
