@@ -12,6 +12,7 @@
 #[cfg(test)]
 mod layout_tests;
 mod model;
+mod wrap_row;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -35,12 +36,20 @@ use crate::ui::{DynamicLabel, InfoRow, InfoRows};
 
 use super::Engine;
 use model::{HandsFilter, SongEntry, SortOrder};
+use wrap_row::LeadingWrapRow;
 
 /// The Swift ideal frame (`idealWidth: 700, idealHeight: 560`).
 const SHEET_SIZE: Size = Size {
     width: 700.0,
     height: 560.0,
 };
+
+/// The least width each row's leading part keeps beside its controls; with
+/// less room (a phone) the controls wrap below it. The text's is the
+/// longest bundled title or detail line.
+const TITLE_MIN_WIDTH: f64 = 60.0;
+const SEARCH_MIN_WIDTH: f64 = 200.0;
+const SONG_TEXT_MIN_WIDTH: f64 = 320.0;
 
 /// The Swift `@State` trio driving the list.
 struct Filter {
@@ -194,7 +203,8 @@ pub fn build_library_sheet(
     Box::new(ModalSheet::new(visible, Box::new(column)).with_panel_size(SHEET_SIZE))
 }
 
-/// Header: title + Import MusicXML… + Done (padding 14).
+/// Header: title + Import MusicXML… + Done (padding 14). On a phone the
+/// import buttons wrap below the title and Done.
 fn header(
     engine: &Engine,
     fonts: &UiFonts,
@@ -202,12 +212,10 @@ fn header(
     platform: &SharedPlatform,
     import_error: &Rc<RefCell<String>>,
     busy: &Rc<Cell<bool>>,
-) -> FlexRow {
-    let mut header = FlexRow::new().with_gap(8.0).with_padding(14.0);
-    header = header.add(Box::new(
-        Label::new("Library", Arc::clone(&fonts.bold)).with_font_size(size::TITLE2),
-    ));
-    header = header.add_flex(Box::new(crate::ui::hspacer()), 1.0);
+) -> Padding {
+    let title = Label::new("Library", Arc::clone(&fonts.bold)).with_font_size(size::TITLE2);
+    let mut header =
+        LeadingWrapRow::new(Box::new(title), TITLE_MIN_WIDTH, 8.0).with_last_beside_leader();
     if platform.supports_pdf_import() {
         let picker = Rc::clone(platform);
         let engine = Rc::clone(engine);
@@ -215,7 +223,7 @@ fn header(
         let status = Rc::clone(import_error);
         let reading = Rc::clone(busy);
         let disabled = Rc::clone(busy);
-        header = header.add(Box::new(
+        header.push(Box::new(
             Button::new("Import PDF…", Arc::clone(&fonts.regular))
                 .with_subtle()
                 .with_active_fn(|| false)
@@ -256,7 +264,7 @@ fn header(
         let import_visible = Rc::clone(visible);
         let import_platform = Rc::clone(platform);
         let error = Rc::clone(import_error);
-        header = header.add(Box::new(
+        header.push(Box::new(
             Button::new("Import MusicXML…", Arc::clone(&fonts.regular))
                 .with_enabled_fn(move || !disabled.get())
                 .with_subtle()
@@ -286,7 +294,7 @@ fn header(
         ));
     }
     let close = Rc::clone(visible);
-    header.add(Box::new(
+    header.push(Box::new(
         // `.keyboardShortcut(.cancelAction)`: Esc closes.
         Button::new("Done", Arc::clone(&fonts.regular))
             .with_subtle()
@@ -296,7 +304,8 @@ fn header(
                 close.set(false);
                 agg_gui::animation::request_draw();
             }),
-    ))
+    ));
+    Padding::new(Insets::all(14.0), Box::new(header))
 }
 
 /// Segment index of a hands filter in `HandsFilter::ALL`.
@@ -308,10 +317,10 @@ fn hands_index(hands: HandsFilter) -> usize {
 }
 
 /// `HStack(spacing: 10) { search box; hands picker; Sort picker }`,
-/// horizontal padding, bottom 10.
+/// horizontal padding, bottom 10. On a phone the search box has the first
+/// line and the pickers wrap below it.
 fn filter_bar(fonts: &UiFonts, filter: &Rc<Filter>) -> Padding {
-    let mut bar = FlexRow::new().with_gap(10.0);
-    bar = bar.add_flex(Box::new(search_box(fonts, filter)), 1.0);
+    let mut bar = LeadingWrapRow::new(Box::new(search_box(fonts, filter)), SEARCH_MIN_WIDTH, 10.0);
 
     // `Picker("", selection: $handsFilter).pickerStyle(.segmented)
     // .fixedSize()`: All | One hand | Two hands at its natural width. The
@@ -321,7 +330,7 @@ fn filter_bar(fonts: &UiFonts, filter: &Rc<Filter>) -> Padding {
         let selected = Rc::new(Cell::new(hands_index(filter.hands.get())));
         let click = Rc::clone(filter);
         let labels: Vec<&str> = HandsFilter::ALL.iter().map(|h| h.raw_value()).collect();
-        bar = bar.add(Box::new(
+        bar.push(Box::new(
             SegmentedControl::new(labels, selected, Arc::clone(&fonts.regular)).on_change(
                 move |index| {
                     click.hands.set(HandsFilter::ALL[index]);
@@ -331,8 +340,8 @@ fn filter_bar(fonts: &UiFonts, filter: &Rc<Filter>) -> Padding {
         ));
     }
 
-    // `Picker("Sort", …)` — label + menu.
-    bar = bar.add(Box::new(
+    // `Picker("Sort", …)` — label + menu, kept together when wrapped.
+    let mut sort = FlexRow::new().with_gap(10.0).with_fit_width(true).add(Box::new(
         Label::new("Sort", Arc::clone(&fonts.regular)).with_font_size(size::CALLOUT),
     ));
     {
@@ -342,7 +351,7 @@ fn filter_bar(fonts: &UiFonts, filter: &Rc<Filter>) -> Padding {
             .iter()
             .position(|s| *s == filter.sort.get())
             .unwrap_or(0);
-        bar = bar.add(Box::new(
+        sort = sort.add(Box::new(
             SizedBox::new().with_width(110.0).with_child(Box::new(
                 ComboBox::new(names, selected, Arc::clone(&fonts.regular))
                     .with_font_size(size::CALLOUT)
@@ -355,6 +364,7 @@ fn filter_bar(fonts: &UiFonts, filter: &Rc<Filter>) -> Padding {
             )),
         ));
     }
+    bar.push(Box::new(sort));
 
     Padding::new(
         Insets {
@@ -472,7 +482,8 @@ fn song_list(
     Box::new(ScrollView::new(Box::new(list)))
 }
 
-/// `title + detail + stats | Play / One hand | Two hands` — one List row.
+/// `title + detail + stats | Play / One hand | Two hands` — one List row;
+/// on a phone the buttons wrap below the text.
 fn song_row(
     engine: &Engine,
     fonts: &UiFonts,
@@ -481,15 +492,17 @@ fn song_row(
     hands: HandsFilter,
 ) -> Box<dyn Widget> {
     let mut text = FlexColumn::new()
-        .with_fit_width(true)
         .with_gap(2.0)
         .add(Box::new(
-            Label::new(entry.title(), Arc::clone(&fonts.bold)).with_font_size(size::BODY),
+            Label::new(entry.title(), Arc::clone(&fonts.bold))
+                .with_font_size(size::BODY)
+                .with_wrap(true),
         ))
         .add(Box::new(
             Label::new(model::piece_detail(&entry.base), Arc::clone(&fonts.regular))
                 .with_font_size(size::CALLOUT)
-                .with_dim(true),
+                .with_dim(true)
+                .with_wrap(true),
         ));
     {
         let engine = engine.borrow();
@@ -499,26 +512,23 @@ fn song_row(
             text = text.add(Box::new(
                 Label::new(model::stats_line(plays, best), Arc::clone(&fonts.regular))
                     .with_font_size(size::CAPTION)
-                    .with_dim(true),
+                    .with_dim(true)
+                    .with_wrap(true),
             ));
         }
     }
 
-    let mut row = FlexRow::new()
-        .with_gap(10.0)
-        .with_padding(4.0)
-        .add(Box::new(text))
-        .add_flex(Box::new(crate::ui::hspacer()), 1.0);
+    let mut row = LeadingWrapRow::new(Box::new(text), SONG_TEXT_MIN_WIDTH, 10.0);
     if hands != HandsFilter::TwoHands {
         let label = if entry.two_hands.is_none() { "Play" } else { "One hand" };
-        row = row.add(play_button(engine, fonts, visible, label, entry.base.clone()));
+        row.push(play_button(engine, fonts, visible, label, entry.base.clone()));
     }
     if let Some(two_hands) = entry.two_hands.clone() {
         if hands != HandsFilter::OneHand {
-            row = row.add(play_button(engine, fonts, visible, "Two hands", two_hands));
+            row.push(play_button(engine, fonts, visible, "Two hands", two_hands));
         }
     }
-    Box::new(row)
+    Box::new(Padding::new(Insets::all(4.0), Box::new(row)))
 }
 
 /// `play(piece)`: start it and dismiss.

@@ -33,11 +33,17 @@ pub(crate) fn shared_test_engine() -> super::Engine {
 /// snapshot. The caller has already flipped the visibility cell, exactly
 /// as the bar button does.
 pub(crate) fn laid_out_nodes(sheet: &mut Box<dyn Widget>) -> Vec<InspectorNode> {
-    sheet.layout(WINDOW);
-    sheet.set_bounds(Rect::new(0.0, 0.0, WINDOW.width, WINDOW.height));
+    laid_out_nodes_at(sheet, WINDOW)
+}
+
+/// [`laid_out_nodes`] in a window of `size`: a phone, or the same sheet
+/// again after the phone is turned.
+pub(crate) fn laid_out_nodes_at(sheet: &mut Box<dyn Widget>, size: Size) -> Vec<InspectorNode> {
+    sheet.layout(size);
+    sheet.set_bounds(Rect::new(0.0, 0.0, size.width, size.height));
     // A second pass mirrors the app loop, where layout runs every frame
     // against bounds the previous pass established.
-    sheet.layout(WINDOW);
+    sheet.layout(size);
 
     showing_nodes(sheet.as_ref())
 }
