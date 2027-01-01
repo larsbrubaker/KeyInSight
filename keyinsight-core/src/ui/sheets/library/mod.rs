@@ -12,7 +12,6 @@
 #[cfg(test)]
 mod layout_tests;
 mod model;
-mod wrap_row;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -32,11 +31,11 @@ use crate::ui::app::SharedPlatform;
 use crate::ui::fonts::{icon, size, UiFonts};
 use crate::ui::palette;
 use crate::ui::side_panel::{watch_cell, SidePanelCells};
+use crate::ui::wrap_row::LeadingWrapRow;
 use crate::ui::{DynamicLabel, InfoRow, InfoRows};
 
 use super::Engine;
 use model::{HandsFilter, SongEntry, SortOrder};
-use wrap_row::LeadingWrapRow;
 
 /// The Swift ideal frame (`idealWidth: 700, idealHeight: 560`).
 const SHEET_SIZE: Size = Size {

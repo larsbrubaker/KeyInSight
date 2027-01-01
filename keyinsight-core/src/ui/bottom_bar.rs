@@ -8,7 +8,7 @@
 //! map to the modal dialogs in `ui/sheets/player_dialogs.rs` (shared
 //! visibility cells + name buffer).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -24,39 +24,59 @@ use crate::engine::SessionEngine;
 use crate::ui::fonts::{icon, size, UiFonts};
 use crate::ui::help;
 use crate::ui::side_panel::{self, open_cell, SidePanelCells};
+use crate::ui::wrap_row::LeadingWrapRow;
 
 type Engine = Rc<RefCell<SessionEngine>>;
 
-/// Bar height (the Swift bar's padding + control height).
+/// Bar height (the Swift bar's padding + control height) while its
+/// controls fit on one line.
 pub const BAR_HEIGHT: f64 = 44.0;
+
+const PADDING_V: f64 = 8.0;
+const GAP: f64 = 10.0;
+
+/// The gap between the buttons of a wrapped bar's second line, which puts
+/// Keys, Resume and Progress on one line of a 320-wide phone.
+const WRAPPED_GAP: f64 = 4.0;
+
+/// The player picker's width, which it gives up on a phone.
+const PICKER_WIDTH: f64 = 150.0;
+
+/// The least width of the player's group: its glyph and three buttons, with
+/// room for a short name in the picker.
+const PLAYER_MIN_WIDTH: f64 = 224.0;
 
 pub fn build_bottom_bar(
     engine: &Engine,
     fonts: &UiFonts,
     cells: &SidePanelCells,
 ) -> Box<dyn Widget> {
-    let mut row = FlexRow::new().with_gap(10.0);
-
-    // Player glyph + picker + rename + add.
-    row = row.add(Box::new(
+    // Player glyph + picker + rename + add + settings, leading the bar; the
+    // rest wraps onto a second line where it doesn't fit beside them.
+    let mut player = FlexRow::new().with_gap(GAP);
+    player = player.add(Box::new(
         Label::new(icon::USER_CIRCLE.to_string(), Arc::clone(&fonts.icons))
             .with_font_size(14.0)
             .with_dim(true),
     ));
     // The Swift picker is `.fixedSize()`; ComboBox fills its slot, so cap
-    // the slot instead.
-    row = row.add(Box::new(
-        agg_gui::widgets::SizedBox::new()
-            .with_width(150.0)
-            .with_child(Box::new(player_picker(engine, fonts))),
-    ));
+    // the slot instead. On a phone it gives up width to the line's buttons.
+    player = player.add_flex(
+        Box::new(
+            Container::new()
+                .with_fit_height(true)
+                .with_max_size(Size::new(PICKER_WIDTH, f64::INFINITY))
+                .add(Box::new(player_picker(engine, fonts))),
+        ),
+        1.0,
+    );
     {
         let click = Rc::clone(engine);
         let name = Rc::clone(&cells.player_name);
         let generation = Rc::clone(&cells.dialog_generation);
         let show = Rc::clone(&cells.show_rename_player);
         let enabled = Rc::clone(engine);
-        row = row.add(Box::new(Tooltip::new(
+        player = player.add(Box::new(Tooltip::new(
             Box::new(
                 Button::new("", Arc::clone(&fonts.regular))
                     .with_ghost().with_active_fn(|| false)
@@ -83,7 +103,7 @@ pub fn build_bottom_bar(
         let name = Rc::clone(&cells.player_name);
         let generation = Rc::clone(&cells.dialog_generation);
         let show = Rc::clone(&cells.show_add_player);
-        row = row.add(Box::new(Tooltip::new(
+        player = player.add(Box::new(Tooltip::new(
             Box::new(
                 Button::new("", Arc::clone(&fonts.regular))
                     .with_ghost().with_active_fn(|| false)
@@ -105,7 +125,7 @@ pub fn build_bottom_bar(
     {
         let enabled = Rc::clone(engine);
         let show = Rc::clone(&cells.show_profile);
-        row = row.add(Box::new(Tooltip::new(
+        player = player.add(Box::new(Tooltip::new(
             Box::new(
                 Button::new("", Arc::clone(&fonts.regular))
                     .with_ghost().with_active_fn(|| false)
@@ -119,7 +139,10 @@ pub fn build_bottom_bar(
         )));
     }
 
-    row = row.add_flex(Box::new(crate::ui::hspacer()), 1.0);
+    let mut row = LeadingWrapRow::new(Box::new(player), PLAYER_MIN_WIDTH, GAP)
+        .with_one_line_height(BAR_HEIGHT - 2.0 * PADDING_V)
+        .with_wrapped_gap(WRAPPED_GAP)
+        .with_last_beside_leader();
 
     // Keys toggle for the current context (hidden in free play; the
     // active state marks the strip being shown).
@@ -128,7 +151,7 @@ pub fn build_bottom_bar(
         let active = Rc::clone(engine);
         let click = Rc::clone(engine);
         let piece = Rc::clone(engine);
-        row = row.add(Box::new(Conditional::new(
+        row.push(Box::new(Conditional::new(
             visible,
             Box::new(
                 Tooltip::new(
@@ -151,31 +174,37 @@ pub fn build_bottom_bar(
             ),
         )));
     }
-    // Resume Training (only when diverted).
+    // Resume Training (only when diverted), shortened in a compact bar.
     {
         let diverted = side_panel::diverted_cell(engine);
-        let click = Rc::clone(engine);
-        row = row.add(Box::new(Conditional::new(
-            diverted,
+        let button = |label: &str| {
+            let click = Rc::clone(engine);
             Box::new(Tooltip::new(
                 Box::new(
-                    Button::new("Resume Training", Arc::clone(&fonts.regular))
-                        .with_ghost().with_active_fn(|| false)
+                    Button::new(label, Arc::clone(&fonts.regular))
+                        .with_ghost()
+                        .with_active_fn(|| false)
                         .with_compact()
                         .with_icon(icon::UNDO, Arc::clone(&fonts.icons))
                         .on_click(move || click.borrow_mut().resume_training()),
                 ),
                 help::RESUME_TRAINING,
                 Arc::clone(&fonts.regular),
-            )),
-        )));
+            ))
+        };
+        row.push(when_compact(
+            cells,
+            button("Resume Training"),
+            button("Resume"),
+            Some(diverted),
+        ));
     }
     // Progress sheet (bump the generation so the sheet re-queries the
     // engine, like the SwiftUI onAppear).
     {
         let show_progress = Rc::clone(&cells.show_progress);
         let generation = Rc::clone(&cells.progress_generation);
-        row = row.add(Box::new(
+        row.push(Box::new(
             Button::new("Progress", Arc::clone(&fonts.regular))
                 .with_ghost().with_active_fn(|| false)
                 .with_compact()
@@ -186,40 +215,65 @@ pub fn build_bottom_bar(
                 }),
         ));
     }
-    // About.
+    // About: in a compact bar only its question mark, which ends the
+    // player's line when the bar wraps.
     {
-        let show_about = Rc::clone(&cells.show_about);
-        row = row.add(Box::new(Tooltip::new(
-            Box::new(
-                Button::new("About", Arc::clone(&fonts.regular))
-                    .with_ghost().with_active_fn(|| false)
-                    .with_compact()
-                    .with_icon(icon::QUESTION_CIRCLE, Arc::clone(&fonts.icons))
-                    .on_click(move || open_cell(&show_about)),
-            ),
-            help::ABOUT,
-            Arc::clone(&fonts.regular),
-        )));
+        let button = |label: &str| {
+            let show_about = Rc::clone(&cells.show_about);
+            Box::new(Tooltip::new(
+                Box::new(
+                    Button::new(label, Arc::clone(&fonts.regular))
+                        .with_ghost()
+                        .with_active_fn(|| false)
+                        .with_compact()
+                        .with_icon(icon::QUESTION_CIRCLE, Arc::clone(&fonts.icons))
+                        .on_click(move || open_cell(&show_about)),
+                ),
+                help::ABOUT,
+                Arc::clone(&fonts.regular),
+            ))
+        };
+        row.push(when_compact(cells, button("About"), button(""), None));
     }
 
-    // `.background(.bar)` + `.padding(h14, v8)`, capped at the bar height
-    // (without the cap a container child of a FlexColumn expands to the
-    // full available height). The bar material reads as a light gray a
-    // shade darker than the window — enough that the bar separates from
-    // the page above it.
+    // `.background(.bar)` + `.padding(h14, v8)`, at least the bar height:
+    // one line makes exactly that, and a wrapped row grows it. The bar
+    // material reads as a light gray a shade darker than the window —
+    // enough that the bar separates from the page above it.
     Box::new(
         Container::new()
             .with_background(Color::rgba(0.5, 0.5, 0.5, 0.11))
             .with_inner_padding(Insets {
                 left: 14.0,
                 right: 14.0,
-                top: 8.0,
-                bottom: 8.0,
+                top: PADDING_V,
+                bottom: PADDING_V,
             })
+            .with_fit_height(true)
             .with_min_size(Size::new(0.0, BAR_HEIGHT))
-            .with_max_size(Size::new(f64::INFINITY, BAR_HEIGHT))
             .add(Box::new(row)),
     )
+}
+
+/// One control with two faces, `full` and `short`, by whether the bar is
+/// compact; hidden altogether while `visible` is false.
+fn when_compact(
+    cells: &SidePanelCells,
+    full: Box<dyn Widget>,
+    short: Box<dyn Widget>,
+    visible: Option<Rc<Cell<bool>>>,
+) -> Box<dyn Widget> {
+    let compact = &cells.window.compact_bar;
+    let faces = Box::new(
+        FlexRow::new()
+            .with_fit_width(true)
+            .add(Box::new(Conditional::new(Rc::clone(&compact.no), full)))
+            .add(Box::new(Conditional::new(Rc::clone(&compact.yes), short))),
+    );
+    match visible {
+        Some(visible) => Box::new(Conditional::new(visible, faces)),
+        None => faces,
+    }
 }
 
 /// The player `Picker`: a ComboBox rebuilt whenever the user list or the

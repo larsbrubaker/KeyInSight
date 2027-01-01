@@ -3,7 +3,9 @@
 //!
 //! Ports `UI/SidePanel.swift` at its exact geometry: 300pt wide, 14pt
 //! padding and section spacing, dividers around the status block and the
-//! setup section. SwiftUI's observed re-rendering maps to [`DynamicLabel`]
+//! setup section. In a narrow window it is below the music at the full
+//! width, and it scrolls wherever it is taller than its room (`scroll`).
+//! SwiftUI's observed re-rendering maps to [`DynamicLabel`]
 //! and [`InfoRows`] closures reading the engine each frame; `.sheet`
 //! bindings map to shared visibility cells.
 //!
@@ -19,6 +21,7 @@ mod controls;
 mod footer;
 mod header;
 mod instructions;
+mod scroll;
 mod setup;
 mod status;
 mod summary;
@@ -26,9 +29,7 @@ mod summary;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use agg_gui::geometry::Size;
 use agg_gui::widget::Widget;
-use agg_gui::widgets::{FlexColumn, Separator, Spacer};
 
 pub use cells::{
     diverted_cell, engine_state_cell, keys_button_cell, open_cell, refresh_visibility_cells,
@@ -37,10 +38,11 @@ pub use cells::{
 
 use crate::engine::SessionEngine;
 use crate::ui::fonts::UiFonts;
+use crate::ui::window_shape::WindowShape;
 
 pub(crate) type Engine = Rc<RefCell<SessionEngine>>;
 
-/// The Swift `.frame(width: 300)`.
+/// The Swift `.frame(width: 300)`, the panel's width beside the music.
 pub const PANEL_WIDTH: f64 = 300.0;
 
 /// Shared visibility state for the sheets and dialogs (the SwiftUI
@@ -66,6 +68,8 @@ pub struct SidePanelCells {
     /// Bumped on every Library open so the song rows re-read their play
     /// stats (the SwiftUI body re-evaluates on appear).
     pub library_generation: Rc<Cell<u64>>,
+    /// The window's shape, which the panel and the bar lay out for.
+    pub window: WindowShape,
 }
 
 impl SidePanelCells {
@@ -82,6 +86,7 @@ impl SidePanelCells {
             dialog_generation: Rc::new(Cell::new(0)),
             progress_generation: Rc::new(Cell::new(0)),
             library_generation: Rc::new(Cell::new(0)),
+            window: WindowShape::new(),
         }
     }
 }
@@ -91,23 +96,15 @@ pub fn build_side_panel(
     fonts: &UiFonts,
     cells: &SidePanelCells,
 ) -> Box<dyn Widget> {
-    let column = FlexColumn::new()
-        .with_gap(14.0)
-        .with_padding(14.0)
-        // Fixed panel width: without the cap a container child of a
-        // FlexRow expands to the full available width.
-        .with_min_size(Size::new(PANEL_WIDTH, 0.0))
-        .with_max_size(Size::new(PANEL_WIDTH, f64::INFINITY))
-        .add(Box::new(header::header(engine, fonts)))
-        .add(Box::new(Separator::horizontal().with_line_inset(0.0)))
-        .add(Box::new(status::status_section(engine, fonts)))
-        .add(Box::new(instructions::instructions_box(engine, fonts)))
-        .add(Box::new(controls::controls_section(engine, fonts)))
-        .add_flex(Box::new(Spacer::new()), 1.0)
-        .add(Box::new(Separator::horizontal().with_line_inset(0.0)))
-        .add(Box::new(setup::setup_section(engine, fonts, cells)))
-        .add(Box::new(footer::footer_buttons(engine, fonts, cells)));
-    Box::new(column)
+    let sections = scroll::Sections {
+        header: Box::new(header::header(engine, fonts)),
+        status: Box::new(status::status_section(engine, fonts)),
+        instructions: Box::new(instructions::instructions_box(engine, fonts)),
+        controls: Box::new(controls::controls_section(engine, fonts)),
+        setup: Box::new(setup::setup_section(engine, fonts, cells)),
+        footer: Box::new(footer::footer_buttons(engine, fonts, cells)),
+    };
+    Box::new(scroll::PanelScroll::new(engine, &cells.window, sections))
 }
 
 /// A started, in-memory engine for the pure row/text builders' tests.

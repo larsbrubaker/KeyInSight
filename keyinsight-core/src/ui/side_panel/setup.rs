@@ -3,7 +3,7 @@
 //!
 //! The three `Picker("…", …).pickerStyle(.segmented)`s render on macOS as
 //! a row — the picker's label in body type, then the segmented track —
-//! so each is a [`FlexRow`] of a [`Label`] and a [`SegmentedControl`]
+//! so each is a row of a [`Label`] and a [`SegmentedControl`]
 //! (callout type: Inter runs wider than SF, and "Unplugged" has to clear
 //! its share of the row; the segments size to their own labels, as
 //! AppKit's segmented control does). The controls are bound to an
@@ -21,6 +21,7 @@ use agg_gui::widgets::{Button, Conditional, FlexColumn, FlexRow, Label, Segmente
 use crate::engine::{HandMode, InputSource, PacingMode};
 use crate::ui::fonts::{size, UiFonts};
 use crate::ui::help;
+use crate::ui::wrap_row::LeadingWrapRow;
 use crate::ui::{palette, DynamicLabel, LevelMeter};
 
 use super::cells::{engine_index_cell, mic_cell, open_cell, tempo_cell, training_cell};
@@ -37,17 +38,16 @@ const LABEL_GAP: f64 = 8.0;
 /// One labeled segmented picker: `Text(label)` in body type, then the
 /// control at its own width.
 ///
-/// The track is `add`ed, not `add_flex`ed: AppKit sizes a segmented
-/// control to its segments, so only the four-segment Input picker
-/// reaches the panel edge and the shorter Pacing/Hands tracks stop where
-/// their labels do (`reference/swift/window/training-default.png`).
-fn picker_row(label: &str, fonts: &UiFonts, control: Box<dyn Widget>) -> FlexRow {
-    FlexRow::new()
-        .with_gap(LABEL_GAP)
-        .add(Box::new(
-            Label::new(label, Arc::clone(&fonts.regular)).with_font_size(size::BODY),
-        ))
-        .add(control)
+/// The track keeps its own width: AppKit sizes a segmented control to its
+/// segments, so only the four-segment Input picker reaches the panel edge
+/// and the shorter Pacing/Hands tracks stop where their labels do
+/// (`reference/swift/window/training-default.png`). On a phone too narrow
+/// for both, the track goes below its label.
+fn picker_row(label: &str, fonts: &UiFonts, control: Box<dyn Widget>) -> LeadingWrapRow {
+    let label = Label::new(label, Arc::clone(&fonts.regular)).with_font_size(size::BODY);
+    let mut row = LeadingWrapRow::hugging(Box::new(label), LABEL_GAP);
+    row.push(control);
+    row
 }
 
 /// `InputSource.allCases` — segment order of the Input picker.

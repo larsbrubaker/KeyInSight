@@ -6,6 +6,8 @@
 //! and icons come from the bundled faces in [`fonts`].
 
 pub(crate) mod app;
+#[cfg(test)]
+mod app_layout_tests;
 pub(crate) mod bottom_bar;
 mod dynamic_label;
 pub(crate) mod fonts;
@@ -13,11 +15,14 @@ pub(crate) mod help;
 mod info_rows;
 mod keyboard_layout;
 mod level_meter;
+mod main_area;
 pub(crate) mod palette;
 mod piano_strip;
 pub(crate) mod sheets;
 pub(crate) mod side_panel;
 mod toggle_row;
+pub(crate) mod window_shape;
+mod wrap_row;
 
 pub use app::{
     build_keyinsight_app, build_keyinsight_app_with, KeyInSightHandles, KeyInSightPlatform,

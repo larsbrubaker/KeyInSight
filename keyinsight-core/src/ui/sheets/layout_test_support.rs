@@ -57,6 +57,12 @@ pub(crate) fn laid_out_nodes_at(sheet: &mut Box<dyn Widget>, size: Size) -> Vec<
 pub(crate) fn showing_nodes(root: &dyn Widget) -> Vec<InspectorNode> {
     let mut nodes = Vec::new();
     collect_inspector_nodes(root, 0, Point::new(0.0, 0.0), &mut nodes);
+    without_hidden(nodes)
+}
+
+/// `nodes`, a whole depth-first snapshot, less the hidden widgets and
+/// everything inside them.
+pub(crate) fn without_hidden(mut nodes: Vec<InspectorNode>) -> Vec<InspectorNode> {
     // Depth-first order: everything deeper than a hidden node, up to the
     // next node at its depth or above, is inside it.
     let mut hidden_depth: Option<usize> = None;

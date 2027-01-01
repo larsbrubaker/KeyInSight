@@ -12,7 +12,7 @@ use agg_gui::event::{Event, EventResult, Key, Modifiers};
 use agg_gui::geometry::{Rect, Size};
 use agg_gui::layout_props::{HAnchor, Insets, VAnchor};
 use agg_gui::widget::Widget;
-use agg_gui::widgets::{Conditional, Container, FlexColumn, FlexRow, Padding, Separator, Stack};
+use agg_gui::widgets::{Conditional, Container, FlexColumn, Padding, Separator, Stack};
 use agg_gui::App;
 
 use crate::audio::{AudioOut, NullAudioOut};
@@ -21,7 +21,9 @@ use crate::input::{MicBackend, MidiBackend, SimulatedKeyboardBackend, UnpluggedB
 use crate::notation::NotationWidget;
 use crate::persistence::{AppDatabase, Storage};
 use crate::ui::fonts::{size, UiFonts};
+use crate::ui::main_area::MainArea;
 use crate::ui::side_panel::{self, SidePanelCells};
+use crate::ui::window_shape::WindowShape;
 use crate::ui::{bottom_bar, sheets, DynamicLabel, PianoStripWidget};
 
 /// Platform capability surface. The native and WASM shells implement this
@@ -165,6 +167,7 @@ fn host_clock() -> Rc<dyn Fn() -> f64> {
 struct TrainingRoot {
     platform: SharedPlatform,
     engine: Rc<RefCell<SessionEngine>>,
+    window: WindowShape,
     children: Vec<Box<dyn Widget>>,
     bounds: Rect,
 }
@@ -197,6 +200,7 @@ impl Widget for TrainingRoot {
             engine.tick();
             side_panel::refresh_visibility_cells(&engine);
         }
+        self.window.set_window(available);
         let child = &mut self.children[0];
         let size = child.layout(available);
         child.set_bounds(Rect::new(0.0, 0.0, size.width, size.height));
@@ -373,17 +377,17 @@ pub fn build_keyinsight_app_with<P: KeyInSightPlatform>(
             fonts.clone(),
         )));
 
-    // Main row: notation | side panel.
-    let main_row = FlexRow::new()
-        .with_gap(0.0)
-        .add_flex(Box::new(center), 1.0)
-        .add(Box::new(Separator::vertical().with_line_inset(0.0)))
-        .add(side_panel::build_side_panel(&engine, &fonts, &cells));
+    // Notation | side panel, or one above the other in a narrow window.
+    let main_area = MainArea::new(
+        Box::new(center),
+        side_panel::build_side_panel(&engine, &fonts, &cells),
+        &cells.window,
+    );
 
     // Full window: main + bottom bar, with the sheets overlaid.
     let training = FlexColumn::new()
         .with_gap(0.0)
-        .add_flex(Box::new(main_row), 1.0)
+        .add_flex(Box::new(main_area), 1.0)
         .add(Box::new(Separator::horizontal().with_line_inset(0.0)))
         .add(bottom_bar::build_bottom_bar(&engine, &fonts, &cells));
 
@@ -396,6 +400,7 @@ pub fn build_keyinsight_app_with<P: KeyInSightPlatform>(
     let mut root: Box<dyn Widget> = Box::new(TrainingRoot {
         platform,
         engine: Rc::clone(&engine),
+        window: cells.window.clone(),
         children: vec![Box::new(stack)],
         bounds: Rect::new(0.0, 0.0, 0.0, 0.0),
     });
